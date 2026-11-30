@@ -20,8 +20,8 @@ interface TopNavProps {
 const NAV_LINKS = [
   { label: 'Home', path: '/' },
   { label: 'Discover', path: '/search' },
-  { label: 'Anime', path: '/search?type=ANIME' },
-  { label: 'Manga', path: '/search?type=MANGA' },
+  { label: 'Anime', path: '/anime' },
+  { label: 'Manga', path: '/manga' },
 ];
 
 function TopNav({ sidebarOpen, setSidebarOpen, isMobile, isScrolled }: TopNavProps) {
@@ -99,18 +99,9 @@ function TopNav({ sidebarOpen, setSidebarOpen, isMobile, isScrolled }: TopNavPro
 
   const isLinkActive = (path: string) => {
     if (path === '/') return pathname === '/';
-    if (path === '/search') return pathname === '/search' && !current.includes('type=');
-    if (path.includes('type=ANIME')) {
-      return pathname.startsWith('/anime') || current.includes('type=ANIME');
-    }
-    if (path.includes('type=MANGA')) {
-      return (
-        pathname.startsWith('/manga') ||
-        current.includes('type=MANGA') ||
-        current.includes('type=MANHWA') ||
-        current.includes('type=MANHUA')
-      );
-    }
+    if (path === '/search') return pathname === '/search';
+    if (path === '/anime') return pathname.startsWith('/anime');
+    if (path === '/manga') return pathname.startsWith('/manga');
     return pathname === path;
   };
 

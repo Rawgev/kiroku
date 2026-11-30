@@ -1,0 +1,284 @@
+'use client';
+
+import { useEffect, useState, useCallback } from 'react';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { searchMedia, fetchGenres } from '@/api/anilist';
+import { AnimeCard, SkeletonCard, Spinner, Modal } from '@/components/ui';
+import { C, inputStyle, STATUS_LABELS } from '@/constants/colors';
+import type { AniListMedia, WatchStatus } from '@/types';
+import { useAuth } from '@/context/AuthContext';
+import { addToLibrary } from '@/api/backend';
+
+const ORIGINS = [
+  { key: 'MANGA', label: 'All Manga', country: undefined },
+  { key: 'MANHWA', label: 'Manhwa (KR)', country: 'KR' },
+  { key: 'MANHUA', label: 'Manhua (CN)', country: 'CN' },
+  { key: 'NOVEL', label: 'Light Novels', format: 'NOVEL' },
+];
+
+const SORTS = [
+  { val: 'POPULARITY_DESC', label: 'Most Popular' },
+  { val: 'SCORE_DESC', label: 'Highest Rated' },
+  { val: 'TRENDING_DESC', label: 'Trending' },
+  { val: 'START_DATE_DESC', label: 'Newest' },
+];
+
+export default function MangaBrowse() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const { user } = useAuth();
+
+  const originParam = searchParams.get('type') || 'MANGA';
+  const sortParam = searchParams.get('sort') || 'POPULARITY_DESC';
+  const genreParam = searchParams.get('genre') || '';
+
+  const normalizedSort =
+    sortParam === 'popular'
+      ? 'POPULARITY_DESC'
+      : sortParam === 'top-rated'
+        ? 'SCORE_DESC'
+        : sortParam === 'trending'
+          ? 'TRENDING_DESC'
+          : sortParam;
+
+  const [results, setResults] = useState<AniListMedia[]>([]);
+  const [genres, setGenres] = useState<string[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [total, setTotal] = useState(0);
+
+  const [addModal, setAddModal] = useState<AniListMedia | null>(null);
+  const [status, setStatus] = useState<WatchStatus>('plan_to_read');
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState('');
+
+  useEffect(() => {
+    fetchGenres().then((d) => setGenres(d.GenreCollection)).catch(() => {});
+  }, []);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2500);
+  };
+
+  const openAdd = (m: AniListMedia) => {
+    setStatus('plan_to_read');
+    setAddModal(m);
+  };
+
+  const handleAdd = async () => {
+    if (!user || !addModal) {
+      router.push('/login');
+      return;
+    }
+    setSaving(true);
+    try {
+      await addToLibrary({
+        mediaId: addModal.id,
+        mediaType: originParam === 'MANHWA' ? 'manhwa' : originParam === 'MANHUA' ? 'manhua' : originParam === 'NOVEL' ? 'lightnovel' : 'manga',
+        title: addModal.title.english || addModal.title.romaji,
+        coverImage: addModal.coverImage.large,
+        status,
+        progress: status === 'completed' && addModal.chapters ? addModal.chapters : 0,
+        totalProgress: addModal.chapters,
+        genres: addModal.genres || [],
+      });
+      showToast(`Added to ${STATUS_LABELS[status]}`);
+      setAddModal(null);
+    } catch (e: any) {
+      showToast(e?.response?.data?.message || 'Already in library');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const loadManga = useCallback(
+    async (p = 1) => {
+      setLoading(true);
+      try {
+        const selected = ORIGINS.find((o) => o.key === originParam) || ORIGINS[0];
+        const { search } = await searchMedia({
+          type: 'MANGA',
+          genre: genreParam || undefined,
+          sort: normalizedSort,
+          format: selected.format,
+          countryOfOrigin: selected.country,
+          page: p,
+          perPage: 24,
+        });
+        setResults((prev) => (p === 1 ? search.media : [...prev, ...search.media]));
+        setHasMore(search.pageInfo.hasNextPage);
+        setTotal(search.pageInfo.total);
+      } catch (e) {
+        console.error(e);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [originParam, genreParam, normalizedSort],
+  );
+
+  useEffect(() => {
+    setPage(1);
+    loadManga(1);
+  }, [loadManga]);
+
+  const setParam = (key: string, val: string) => {
+    const p = new URLSearchParams(searchParams.toString());
+    if (val) p.set(key, val);
+    else p.delete(key);
+    router.replace('/manga?' + p.toString());
+  };
+
+  return (
+    <div>
+      {/* Header */}
+      <div className="mb-6 flex flex-col gap-2">
+        <h1 className="text-[32px] font-bold text-[#F5F5F2] m-0">Manga &amp; Manhwa</h1>
+        <p className="text-[14px] text-[#F5F5F2]/65 m-0">
+          Explore Japanese manga, Korean manhwa, Chinese manhua, and light novels.
+        </p>
+      </div>
+
+      {/* Tabs & Filters */}
+      <div className="bg-[#13161F] border border-[#F5F5F2]/12 rounded-2xl p-4 mb-7 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {ORIGINS.map((o) => {
+            const isActive = originParam === o.key;
+            return (
+              <button
+                key={o.key}
+                onClick={() => setParam('type', o.key)}
+                className={`px-4 py-2 rounded-full text-[12.5px] font-bold border-none cursor-pointer transition-colors ${
+                  isActive
+                    ? 'bg-[#F5F5F2] text-[#0B0D12]'
+                    : 'bg-[#0B0D12] text-[#F5F5F2]/70 hover:text-[#F5F5F2]'
+                }`}
+              >
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2.5 ml-auto flex-wrap">
+          <select
+            value={genreParam}
+            onChange={(e) => setParam('genre', e.target.value)}
+            style={{ ...inputStyle, width: 155, padding: '7px 12px', borderRadius: 999 }}
+          >
+            <option value="">All Genres</option>
+            {genres.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={normalizedSort}
+            onChange={(e) => setParam('sort', e.target.value)}
+            style={{ ...inputStyle, width: 155, padding: '7px 12px', borderRadius: 999 }}
+          >
+            {SORTS.map((s) => (
+              <option key={s.val} value={s.val}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+
+          {total > 0 && (
+            <span className="text-[12px] text-[#F5F5F2]/55 font-medium">
+              {total.toLocaleString()} titles
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Grid */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(165px,1fr))] gap-[18px]">
+        {loading && page === 1
+          ? Array.from({ length: 24 }).map((_, i) => <SkeletonCard key={i} w={165} h={232} />)
+          : results.map((m) => <AnimeCard key={m.id} media={m} w={165} h={232} onAdd={openAdd} />)}
+      </div>
+
+      {results.length === 0 && !loading && (
+        <div className="text-center py-16 text-[#F5F5F2]/60">
+          No manga found for these filters.
+        </div>
+      )}
+
+      {hasMore && !loading && (
+        <div className="text-center mt-8">
+          <button
+            onClick={() => {
+              const np = page + 1;
+              setPage(np);
+              loadManga(np);
+            }}
+            className="px-8 py-2.5 rounded-full bg-[#13161F] hover:bg-[#1C202D] border border-[#F5F5F2]/15 text-[#F5F5F2] text-[13px] font-bold cursor-pointer transition-colors"
+          >
+            Load More
+          </button>
+        </div>
+      )}
+
+      {loading && page > 1 && (
+        <div className="flex justify-center py-6">
+          <Spinner />
+        </div>
+      )}
+
+      {/* Add to Library Modal */}
+      <Modal
+        open={!!addModal}
+        onClose={() => setAddModal(null)}
+        title={`Add "${addModal?.title.english || addModal?.title.romaji}" to Library`}
+      >
+        <div className="flex flex-col gap-3.5">
+          <div>
+            <label className="text-[12px] text-[#F5F5F2]/65 block mb-2">Status</label>
+            <div className="flex flex-wrap gap-2">
+              {(['reading', 'plan_to_read', 'completed', 'on_hold', 'dropped'] as WatchStatus[]).map(
+                (s) => (
+                  <button
+                    key={s}
+                    onClick={() => setStatus(s)}
+                    style={{
+                      padding: '7px 14px',
+                      borderRadius: 999,
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      border: '1px solid',
+                      background: status === s ? '#F5F5F2' : 'transparent',
+                      borderColor: status === s ? '#F5F5F2' : C.border,
+                      color: status === s ? '#0B0D12' : C.muted,
+                    }}
+                  >
+                    {STATUS_LABELS[s]}
+                  </button>
+                ),
+              )}
+            </div>
+          </div>
+          <button
+            onClick={handleAdd}
+            disabled={saving}
+            className="py-2.5 rounded-full bg-[#38BDF8] text-[#0B0D12] font-bold text-[14px] border-none cursor-pointer disabled:opacity-60"
+          >
+            {saving ? 'Saving…' : 'Add to Library'}
+          </button>
+        </div>
+      </Modal>
+
+      {toast && (
+        <div className="fixed bottom-7 right-7 bg-[#13161F] border border-[#F5F5F2]/15 rounded-xl px-5 py-3 text-[13px] font-semibold text-[#F5F5F2] z-[2000] shadow-2xl">
+          {toast}
+        </div>
+      )}
+    </div>
+  );
+}

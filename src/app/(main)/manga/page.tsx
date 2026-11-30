@@ -1,13 +1,10 @@
-import { redirect } from 'next/navigation';
+import { Suspense } from 'react';
+import MangaBrowse from '@/components/pages/MangaBrowse';
 
-export default async function MangaRedirectPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ sort?: string }>;
-}) {
-  const params = await searchParams;
-  if (params.sort === 'popular') {
-    redirect('/search?type=MANGA&sort=POPULARITY_DESC');
-  }
-  redirect('/search?type=MANGA');
+export default function MangaPage() {
+  return (
+    <Suspense fallback={<div className="py-10 text-[#F5F5F2]/60">Loading manga...</div>}>
+      <MangaBrowse />
+    </Suspense>
+  );
 }
