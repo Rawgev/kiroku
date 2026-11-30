@@ -19,21 +19,6 @@ const TYPE_OPTIONS = [
   { key: 'MANHUA', label: 'Manhua' },
 ];
 
-const QUICK_GENRES = [
-  'Action',
-  'Adventure',
-  'Comedy',
-  'Drama',
-  'Fantasy',
-  'Horror',
-  'Mystery',
-  'Romance',
-  'Sci-Fi',
-  'Slice of Life',
-  'Sports',
-  'Thriller',
-];
-
 const FORMATS = ['TV', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'MANGA', 'ONE_SHOT', 'NOVEL'];
 const SORTS = [
   { val: 'POPULARITY_DESC', label: 'Most Popular' },
@@ -204,7 +189,7 @@ export default function Search() {
       </div>
 
       {/* Unified Filter Bar */}
-      <div className="bg-[#13161F]/70 border border-[#F5F5F2]/10 rounded-2xl p-3 mb-4 flex flex-wrap gap-3 items-center">
+      <div className="bg-[#13161F]/70 border border-[#F5F5F2]/10 rounded-2xl p-3 mb-7 flex flex-wrap gap-3 items-center">
         {/* Media Type Pills with layoutId */}
         <div className="flex flex-wrap bg-[#0B0D12]/80 rounded-full p-1 border border-[#F5F5F2]/10 gap-1">
           {TYPE_OPTIONS.map((opt) => {
@@ -281,38 +266,6 @@ export default function Search() {
             {total.toLocaleString()} results
           </span>
         )}
-      </div>
-
-      {/* Subtle Quick Genre Chips */}
-      <div className="flex flex-wrap gap-1.5 mb-7">
-        <button
-          type="button"
-          onClick={() => setParam('genre', '')}
-          className={`px-3 py-1 rounded-full text-[11.5px] font-semibold border cursor-pointer transition-colors duration-150 ${
-            !genre
-              ? 'bg-[#38BDF8]/12 border-[#38BDF8]/40 text-[#38BDF8]'
-              : 'bg-transparent border-[#F5F5F2]/10 text-[#F5F5F2]/60 hover:text-[#F5F5F2] hover:border-[#F5F5F2]/25'
-          }`}
-        >
-          All
-        </button>
-        {QUICK_GENRES.map((g) => {
-          const active = genre === g;
-          return (
-            <button
-              key={g}
-              type="button"
-              onClick={() => setParam('genre', active ? '' : g)}
-              className={`px-3 py-1 rounded-full text-[11.5px] font-semibold border cursor-pointer transition-colors duration-150 ${
-                active
-                  ? 'bg-[#38BDF8]/12 border-[#38BDF8]/40 text-[#38BDF8]'
-                  : 'bg-transparent border-[#F5F5F2]/10 text-[#F5F5F2]/60 hover:text-[#F5F5F2] hover:border-[#F5F5F2]/25'
-              }`}
-            >
-              {g}
-            </button>
-          );
-        })}
       </div>
 
       {/* Results */}
