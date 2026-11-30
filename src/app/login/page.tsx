@@ -1,5 +1,5 @@
-import { Login } from '@/components/pages/Pages';
+import { LoginView } from '@/components/auth/AuthForms';
 
 export default function LoginPage() {
-  return <Login />;
+  return <LoginView />;
 }

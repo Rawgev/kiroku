@@ -2,6 +2,7 @@
 
 import { useState, ReactNode, CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { C, STATUS_COLORS, STATUS_LABELS } from '@/constants/colors';
 import type { AniListMedia, WatchStatus } from '@/types';
 
@@ -13,8 +14,7 @@ interface AnimeCardProps {
   onAdd?: (m: AniListMedia) => void;
 }
 
-export function AnimeCard({ media, w = 165, h = 232, onAdd }: AnimeCardProps) {
-  const [hov, setHov] = useState(false);
+export function AnimeCard({ media, w, onAdd }: AnimeCardProps) {
   const router = useRouter();
   const navigate = (path: string) => router.push(path);
   const title = media.title.english || media.title.romaji;
@@ -30,126 +30,61 @@ export function AnimeCard({ media, w = 165, h = 232, onAdd }: AnimeCardProps) {
   const handleClick = () => navigate(`/${media.type === 'MANGA' ? 'manga' : 'anime'}/${media.id}`);
 
   return (
-    <div
-      onMouseEnter={() => setHov(true)}
-      onMouseLeave={() => setHov(false)}
-      style={{
-        width: w,
-        flexShrink: 0,
-        cursor: 'pointer',
-        transform: hov ? 'translateY(-4px)' : 'none',
-        transition: 'transform 0.2s ease',
-      }}
+    <motion.div
+      whileHover={{ y: -4 }}
+      transition={{ duration: 0.18, ease: 'easeOut' }}
+      style={w ? { width: w, flexShrink: 0 } : undefined}
+      className={`group cursor-pointer ${w ? '' : 'w-full'}`}
+      onClick={handleClick}
     >
-      <div
-        style={{
-          width: w,
-          height: h,
-          borderRadius: 14,
-          overflow: 'hidden',
-          position: 'relative',
-          background: '#161922',
-          border: `1px solid ${hov ? 'rgba(245, 245, 242, 0.25)' : 'rgba(245, 245, 242, 0.08)'}`,
-          boxShadow: hov ? '0 14px 32px rgba(0, 0, 0, 0.6)' : '0 4px 12px rgba(0, 0, 0, 0.4)',
-          transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
-        }}
-        onClick={handleClick}
-      >
+      <div className="relative w-full aspect-[2/3] rounded-xl overflow-hidden bg-[#13161F] border border-[#F5F5F2]/10 group-hover:border-[#F5F5F2]/25 transition-colors duration-200">
         {(media.coverImage?.extraLarge || media.coverImage?.large) && (
           <img
             src={media.coverImage.extraLarge || media.coverImage.large}
             alt={title}
             loading="lazy"
-            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+            className="w-full h-full object-cover block transition-transform duration-300 ease-out group-hover:scale-[1.03]"
           />
         )}
-        <div
-          style={{
-            position: 'absolute',
-            top: 8,
-            left: 8,
-            background: 'rgba(11, 13, 18, 0.78)',
-            backdropFilter: 'blur(6px)',
-            padding: '3px 7px',
-            borderRadius: 8,
-            fontSize: 11,
-            fontWeight: 700,
-            color: '#F5F5F2',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 4,
-          }}
-        >
-          <span style={{ color: '#F59E0B' }}>★</span> {score}
+
+        {/* Subtle rating badge */}
+        <div className="absolute top-2 left-2 bg-[#0B0D12]/75 backdrop-blur-md border border-[#F5F5F2]/10 px-2 py-0.5 rounded-md text-[11px] font-bold text-[#F5F5F2] flex items-center gap-1">
+          <span className="text-[#F59E0B]">★</span>
+          <span>{score}</span>
         </div>
-        {hov && (
-          <div
-            style={{
-              position: 'absolute',
-              inset: 0,
-              background:
-                'linear-gradient(to top, rgba(11, 13, 18, 0.94) 0%, rgba(11, 13, 18, 0.25) 55%, transparent 100%)',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'flex-end',
-              padding: 10,
-            }}
-          >
-            {onAdd && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onAdd(media);
-                }}
-                style={{
-                  width: '100%',
-                  padding: '7px 0',
-                  background: '#F5F5F2',
-                  border: 'none',
-                  borderRadius: 999,
-                  color: '#0B0D12',
-                  fontSize: 11.5,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  fontFamily: 'inherit',
-                }}
-              >
-                + Add to List
-              </button>
-            )}
+
+        {/* Restrained hover action */}
+        {onAdd && (
+          <div className="absolute inset-x-0 bottom-0 p-2.5 pt-10 bg-gradient-to-t from-[#0B0D12]/90 via-[#0B0D12]/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-end">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onAdd(media);
+              }}
+              className="w-full py-1.5 rounded-full bg-[#F5F5F2] hover:bg-[#38BDF8] text-[#0B0D12] text-[11.5px] font-bold border-none cursor-pointer transition-colors duration-150"
+            >
+              + Add to List
+            </button>
           </div>
         )}
       </div>
-      <p
-        style={{
-          fontSize: 13,
-          fontWeight: 700,
-          color: C.text,
-          margin: '8px 0 2px',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-        }}
-      >
+
+      <p className="text-[13px] font-bold text-[#F5F5F2]/90 group-hover:text-[#F5F5F2] mt-2 mb-0.5 truncate transition-colors duration-150">
         {title}
       </p>
-      <p style={{ fontSize: 11.5, color: C.muted, margin: 0 }}>{sub}</p>
-    </div>
+      <p className="text-[11.5px] text-[#F5F5F2]/55 m-0 truncate">{sub}</p>
+    </motion.div>
   );
 }
 
 // ── SkeletonCard ───────────────────────────────────────────
-export function SkeletonCard({ w = 165, h = 232 }: { w?: number; h?: number }) {
-  const shimmer: CSSProperties = {
-    background: 'linear-gradient(90deg, #13161F 0%, #1C202D 50%, #13161F 100%)',
-    backgroundSize: '200% 100%',
-    borderRadius: 14,
-  };
+export function SkeletonCard({ w }: { w?: number; h?: number }) {
   return (
-    <div style={{ width: w, flexShrink: 0 }}>
-      <div style={{ ...shimmer, height: h }} />
-      <div style={{ ...shimmer, height: 12, marginTop: 8, borderRadius: 6 }} />
-      <div style={{ ...shimmer, height: 10, marginTop: 5, width: '55%', borderRadius: 6 }} />
+    <div style={w ? { width: w, flexShrink: 0 } : undefined} className={w ? '' : 'w-full'}>
+      <div className="w-full aspect-[2/3] rounded-xl bg-[#13161F] border border-[#F5F5F2]/6 animate-pulse" />
+      <div className="h-3 mt-2 rounded bg-[#13161F] animate-pulse" />
+      <div className="h-2.5 mt-1.5 w-3/5 rounded bg-[#13161F] animate-pulse" />
     </div>
   );
 }

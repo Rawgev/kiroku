@@ -2,10 +2,11 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { Search as SearchIcon } from 'lucide-react';
 import { searchMedia, fetchGenres } from '@/api/anilist';
 import { AnimeCard, SkeletonCard, Spinner, Modal } from '@/components/ui';
-import { C, inputStyle, STATUS_LABELS } from '@/constants/colors';
+import { C, STATUS_LABELS } from '@/constants/colors';
 import type { AniListMedia, WatchStatus } from '@/types';
 import { useAuth } from '@/context/AuthContext';
 import { addToLibrary } from '@/api/backend';
@@ -163,27 +164,29 @@ export default function Search() {
     doSearch(np);
   };
 
+  const gridKey = `${q}-${type}-${genre}-${sort}-${format}`;
+
   return (
     <div>
       {/* Header + Search Bar */}
       <div className="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <h1 className="text-[32px] font-bold text-[#F5F5F2] m-0">Discover</h1>
-          <p className="text-[14px] text-[#F5F5F2]/65 mt-1 mb-0">
+          <p className="text-[14px] text-[#F5F5F2]/60 mt-1 mb-0">
             Explore all anime, manga, manhwa, and light novels in one place.
           </p>
         </div>
 
         <form
           onSubmit={handleQuerySubmit}
-          className="w-full md:w-[380px] flex items-center gap-2.5 bg-[#13161F] border border-[#F5F5F2]/14 rounded-full px-4 py-2"
+          className="w-full md:w-[360px] flex items-center gap-2.5 bg-[#13161F]/80 border border-[#F5F5F2]/12 focus-within:border-[#38BDF8]/50 rounded-full px-4 py-2 transition-colors duration-150"
         >
-          <SearchIcon size={16} className="text-[#F5F5F2]/60 shrink-0" />
+          <SearchIcon size={15} className="text-[#F5F5F2]/55 shrink-0" />
           <input
             value={queryInput}
             onChange={(e) => setQueryInput(e.target.value)}
             placeholder="Search titles across all media..."
-            className="flex-1 bg-transparent border-none outline-none text-[#F5F5F2] text-[13.5px]"
+            className="flex-1 bg-transparent border-none outline-none text-[#F5F5F2] text-[13px]"
           />
           {queryInput && (
             <button
@@ -192,7 +195,7 @@ export default function Search() {
                 setQueryInput('');
                 setParam('q', '');
               }}
-              className="bg-transparent border-none text-[#F5F5F2]/55 hover:text-[#F5F5F2] text-[12px] cursor-pointer"
+              className="bg-transparent border-none text-[#F5F5F2]/50 hover:text-[#F5F5F2] text-[11.5px] cursor-pointer transition-colors duration-150"
             >
               Clear
             </button>
@@ -200,82 +203,95 @@ export default function Search() {
         </form>
       </div>
 
-      {/* Filter Bar */}
-      <div className="bg-[#13161F] border border-[#F5F5F2]/12 rounded-2xl p-4 mb-5 flex flex-wrap gap-3 items-center">
-        {/* Media Type Pills */}
-        <div className="flex flex-wrap bg-[#0B0D12] rounded-full p-1 border border-[#F5F5F2]/12 gap-1">
+      {/* Unified Filter Bar */}
+      <div className="bg-[#13161F]/70 border border-[#F5F5F2]/10 rounded-2xl p-3 mb-4 flex flex-wrap gap-3 items-center">
+        {/* Media Type Pills with layoutId */}
+        <div className="flex flex-wrap bg-[#0B0D12]/80 rounded-full p-1 border border-[#F5F5F2]/10 gap-1">
           {TYPE_OPTIONS.map((opt) => {
             const active = type === opt.key;
             return (
               <button
                 key={opt.key}
+                type="button"
                 onClick={() => setParam('type', opt.key)}
-                className={`px-4 py-1.5 rounded-full text-[12px] font-bold border-none cursor-pointer transition-colors ${
-                  active ? 'bg-[#F5F5F2] text-[#0B0D12]' : 'bg-transparent text-[#F5F5F2]/65 hover:text-[#F5F5F2]'
+                className={`relative px-4 py-1.5 rounded-full text-[12px] font-bold border-none bg-transparent cursor-pointer transition-colors duration-150 ${
+                  active ? 'text-[#0B0D12]' : 'text-[#F5F5F2]/65 hover:text-[#F5F5F2]'
                 }`}
               >
-                {opt.label}
+                {active && (
+                  <motion.span
+                    layoutId="active-filter-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-[#F5F5F2]"
+                  />
+                )}
+                <span className="relative z-10">{opt.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Genre select */}
-        <select
-          value={genre}
-          onChange={(e) => setParam('genre', e.target.value)}
-          style={{ ...inputStyle, width: 155, padding: '7px 12px', borderRadius: 999 }}
-        >
-          <option value="">All Genres</option>
-          {genres.map((g) => (
-            <option key={g} value={g}>
-              {g}
+        {/* Dropdowns */}
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <select
+            value={genre}
+            onChange={(e) => setParam('genre', e.target.value)}
+            className="bg-[#0B0D12]/80 border border-[#F5F5F2]/12 hover:border-[#F5F5F2]/25 focus:border-[#38BDF8]/50 rounded-full text-[#F5F5F2] text-[12px] font-medium px-3.5 py-2 outline-none transition-colors duration-150 cursor-pointer"
+          >
+            <option value="" className="bg-[#13161F]">
+              All Genres
             </option>
-          ))}
-        </select>
+            {genres.map((g) => (
+              <option key={g} value={g} className="bg-[#13161F]">
+                {g}
+              </option>
+            ))}
+          </select>
 
-        {/* Sort */}
-        <select
-          value={sort}
-          onChange={(e) => setParam('sort', e.target.value)}
-          style={{ ...inputStyle, width: 155, padding: '7px 12px', borderRadius: 999 }}
-        >
-          {SORTS.map((s) => (
-            <option key={s.val} value={s.val}>
-              {s.label}
-            </option>
-          ))}
-        </select>
+          <select
+            value={sort}
+            onChange={(e) => setParam('sort', e.target.value)}
+            className="bg-[#0B0D12]/80 border border-[#F5F5F2]/12 hover:border-[#F5F5F2]/25 focus:border-[#38BDF8]/50 rounded-full text-[#F5F5F2] text-[12px] font-medium px-3.5 py-2 outline-none transition-colors duration-150 cursor-pointer"
+          >
+            {SORTS.map((s) => (
+              <option key={s.val} value={s.val} className="bg-[#13161F]">
+                {s.label}
+              </option>
+            ))}
+          </select>
 
-        {/* Format */}
-        <select
-          value={format}
-          onChange={(e) => setParam('format', e.target.value)}
-          style={{ ...inputStyle, width: 135, padding: '7px 12px', borderRadius: 999 }}
-        >
-          <option value="">All Formats</option>
-          {FORMATS.map((f) => (
-            <option key={f} value={f}>
-              {f}
+          <select
+            value={format}
+            onChange={(e) => setParam('format', e.target.value)}
+            className="bg-[#0B0D12]/80 border border-[#F5F5F2]/12 hover:border-[#F5F5F2]/25 focus:border-[#38BDF8]/50 rounded-full text-[#F5F5F2] text-[12px] font-medium px-3.5 py-2 outline-none transition-colors duration-150 cursor-pointer"
+          >
+            <option value="" className="bg-[#13161F]">
+              All Formats
             </option>
-          ))}
-        </select>
+            {FORMATS.map((f) => (
+              <option key={f} value={f} className="bg-[#13161F]">
+                {f}
+              </option>
+            ))}
+          </select>
+        </div>
 
         {total > 0 && (
-          <span className="ml-auto text-[12px] text-[#F5F5F2]/55 font-medium">
+          <span className="ml-auto text-[12px] text-[#F5F5F2]/50 font-medium pr-1">
             {total.toLocaleString()} results
           </span>
         )}
       </div>
 
-      {/* Quick Genre Chips */}
-      <div className="flex flex-wrap gap-2 mb-7">
+      {/* Subtle Quick Genre Chips */}
+      <div className="flex flex-wrap gap-1.5 mb-7">
         <button
+          type="button"
           onClick={() => setParam('genre', '')}
-          className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border cursor-pointer transition-colors ${
+          className={`px-3 py-1 rounded-full text-[11.5px] font-semibold border cursor-pointer transition-colors duration-150 ${
             !genre
-              ? 'bg-[#38BDF8]/15 border-[#38BDF8]/50 text-[#38BDF8]'
-              : 'bg-[#13161F] border-[#F5F5F2]/10 text-[#F5F5F2]/65 hover:text-[#F5F5F2]'
+              ? 'bg-[#38BDF8]/12 border-[#38BDF8]/40 text-[#38BDF8]'
+              : 'bg-transparent border-[#F5F5F2]/10 text-[#F5F5F2]/60 hover:text-[#F5F5F2] hover:border-[#F5F5F2]/25'
           }`}
         >
           All
@@ -285,11 +301,12 @@ export default function Search() {
           return (
             <button
               key={g}
+              type="button"
               onClick={() => setParam('genre', active ? '' : g)}
-              className={`px-3.5 py-1.5 rounded-full text-[12px] font-semibold border cursor-pointer transition-colors ${
+              className={`px-3 py-1 rounded-full text-[11.5px] font-semibold border cursor-pointer transition-colors duration-150 ${
                 active
-                  ? 'bg-[#38BDF8]/15 border-[#38BDF8]/50 text-[#38BDF8]'
-                  : 'bg-[#13161F] border-[#F5F5F2]/10 text-[#F5F5F2]/65 hover:text-[#F5F5F2]'
+                  ? 'bg-[#38BDF8]/12 border-[#38BDF8]/40 text-[#38BDF8]'
+                  : 'bg-transparent border-[#F5F5F2]/10 text-[#F5F5F2]/60 hover:text-[#F5F5F2] hover:border-[#F5F5F2]/25'
               }`}
             >
               {g}
@@ -299,15 +316,25 @@ export default function Search() {
       </div>
 
       {/* Results */}
-      {q && <h2 className="text-[16px] font-semibold text-[#F5F5F2] mb-4">Results for &ldquo;{q}&rdquo;</h2>}
+      {q && (
+        <h2 className="text-[15px] font-semibold text-[#F5F5F2]/85 mb-4">
+          Results for &ldquo;{q}&rdquo;
+        </h2>
+      )}
 
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(165px,1fr))] gap-[18px]">
+      <motion.div
+        key={gridKey}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: 'easeOut' }}
+        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5"
+      >
         {loading && page === 1
           ? Array(24)
               .fill(0)
-              .map((_, i) => <SkeletonCard key={i} w={165} h={232} />)
-          : results.map((m) => <AnimeCard key={m.id} media={m} w={165} h={232} onAdd={openAdd} />)}
-      </div>
+              .map((_, i) => <SkeletonCard key={i} />)
+          : results.map((m) => <AnimeCard key={m.id} media={m} onAdd={openAdd} />)}
+      </motion.div>
 
       {results.length === 0 && !loading && (
         <div className="text-center py-16">
@@ -316,10 +343,10 @@ export default function Search() {
       )}
 
       {hasMore && !loading && (
-        <div className="text-center mt-8">
+        <div className="text-center mt-10">
           <button
             onClick={loadMore}
-            className="px-8 py-2.5 bg-[#13161F] hover:bg-[#1C202D] border border-[#F5F5F2]/15 rounded-full text-[#F5F5F2] text-[13px] font-bold cursor-pointer transition-colors"
+            className="px-8 py-2.5 bg-[#13161F] hover:bg-[#1C202D] border border-[#F5F5F2]/15 hover:border-[#F5F5F2]/30 rounded-full text-[#F5F5F2] text-[13px] font-bold cursor-pointer transition-colors duration-150"
           >
             Load More
           </button>
@@ -370,7 +397,7 @@ export default function Search() {
           <button
             onClick={handleAdd}
             disabled={saving}
-            className="py-2.5 rounded-full bg-[#38BDF8] text-[#0B0D12] font-bold text-[14px] border-none cursor-pointer disabled:opacity-60"
+            className="py-2.5 rounded-full bg-[#38BDF8] text-[#0B0D12] font-bold text-[14px] border-none cursor-pointer disabled:opacity-60 transition-opacity duration-150"
           >
             {saving ? 'Saving…' : 'Add to Library'}
           </button>

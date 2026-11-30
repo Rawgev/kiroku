@@ -183,3 +183,32 @@ export async function fetchByGenre(genre: string, type: 'ANIME' | 'MANGA' = 'ANI
     { genre, type },
   );
 }
+
+// ── Auth background banner pool (1 single request -> ~80-120+ unique banners) ──
+export async function fetchAuthBanners(): Promise<string[]> {
+  const data = await gql<{
+    anime1: { media: { bannerImage?: string }[] };
+    anime2: { media: { bannerImage?: string }[] };
+    manga1: { media: { bannerImage?: string }[] };
+  }>(`{
+    anime1: Page(page: 1, perPage: 50) {
+      media(sort: POPULARITY_DESC, type: ANIME, isAdult: false) { bannerImage }
+    }
+    anime2: Page(page: 2, perPage: 50) {
+      media(sort: POPULARITY_DESC, type: ANIME, isAdult: false) { bannerImage }
+    }
+    manga1: Page(page: 1, perPage: 50) {
+      media(sort: POPULARITY_DESC, type: MANGA, isAdult: false) { bannerImage }
+    }
+  }`);
+
+  const all = [
+    ...(data.anime1?.media || []),
+    ...(data.anime2?.media || []),
+    ...(data.manga1?.media || []),
+  ];
+
+  return Array.from(
+    new Set(all.map((m) => m.bannerImage).filter((url): url is string => Boolean(url))),
+  );
+}

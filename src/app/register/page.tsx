@@ -1,5 +1,5 @@
-import { Register } from '@/components/pages/Pages';
+import { redirect } from 'next/navigation';
 
-export default function RegisterPage() {
-  return <Register />;
+export default function RegisterRedirectPage() {
+  redirect('/signup');
 }

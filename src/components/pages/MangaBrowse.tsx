@@ -2,9 +2,10 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { searchMedia, fetchGenres } from '@/api/anilist';
 import { AnimeCard, SkeletonCard, Spinner, Modal } from '@/components/ui';
-import { C, inputStyle, STATUS_LABELS } from '@/constants/colors';
+import { C, STATUS_LABELS } from '@/constants/colors';
 import type { AniListMedia, WatchStatus } from '@/types';
 import { useAuth } from '@/context/AuthContext';
 import { addToLibrary } from '@/api/backend';
@@ -76,7 +77,14 @@ export default function MangaBrowse() {
     try {
       await addToLibrary({
         mediaId: addModal.id,
-        mediaType: originParam === 'MANHWA' ? 'manhwa' : originParam === 'MANHUA' ? 'manhua' : originParam === 'NOVEL' ? 'lightnovel' : 'manga',
+        mediaType:
+          originParam === 'MANHWA'
+            ? 'manhwa'
+            : originParam === 'MANHUA'
+              ? 'manhua'
+              : originParam === 'NOVEL'
+                ? 'lightnovel'
+                : 'manga',
         title: addModal.title.english || addModal.title.romaji,
         coverImage: addModal.coverImage.large,
         status,
@@ -131,32 +139,47 @@ export default function MangaBrowse() {
     router.replace('/manga?' + p.toString());
   };
 
+  const gridKey = `${originParam}-${genreParam}-${normalizedSort}`;
+
   return (
     <div>
       {/* Header */}
-      <div className="mb-6 flex flex-col gap-2">
-        <h1 className="text-[32px] font-bold text-[#F5F5F2] m-0">Manga &amp; Manhwa</h1>
-        <p className="text-[14px] text-[#F5F5F2]/65 m-0">
-          Explore Japanese manga, Korean manhwa, Chinese manhua, and light novels.
-        </p>
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <h1 className="text-[32px] font-bold text-[#F5F5F2] m-0">Manga &amp; Manhwa</h1>
+          <p className="text-[14px] text-[#F5F5F2]/60 mt-1 mb-0">
+            Explore Japanese manga, Korean manhwa, Chinese manhua, and light novels.
+          </p>
+        </div>
+        {total > 0 && (
+          <span className="text-[12.5px] text-[#F5F5F2]/50 font-medium">
+            {total.toLocaleString()} titles
+          </span>
+        )}
       </div>
 
-      {/* Tabs & Filters */}
-      <div className="bg-[#13161F] border border-[#F5F5F2]/12 rounded-2xl p-4 mb-7 flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
+      {/* Filter Bar */}
+      <div className="bg-[#13161F]/70 border border-[#F5F5F2]/10 rounded-2xl p-3 mb-7 flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-1 bg-[#0B0D12]/80 rounded-full p-1 border border-[#F5F5F2]/10">
           {ORIGINS.map((o) => {
             const isActive = originParam === o.key;
             return (
               <button
                 key={o.key}
+                type="button"
                 onClick={() => setParam('type', o.key)}
-                className={`px-4 py-2 rounded-full text-[12.5px] font-bold border-none cursor-pointer transition-colors ${
-                  isActive
-                    ? 'bg-[#F5F5F2] text-[#0B0D12]'
-                    : 'bg-[#0B0D12] text-[#F5F5F2]/70 hover:text-[#F5F5F2]'
+                className={`relative px-4 py-1.5 rounded-full text-[12.5px] font-bold border-none bg-transparent cursor-pointer transition-colors duration-150 ${
+                  isActive ? 'text-[#0B0D12]' : 'text-[#F5F5F2]/65 hover:text-[#F5F5F2]'
                 }`}
               >
-                {o.label}
+                {isActive && (
+                  <motion.span
+                    layoutId="active-filter-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-full bg-[#F5F5F2]"
+                  />
+                )}
+                <span className="relative z-10">{o.label}</span>
               </button>
             );
           })}
@@ -166,11 +189,13 @@ export default function MangaBrowse() {
           <select
             value={genreParam}
             onChange={(e) => setParam('genre', e.target.value)}
-            style={{ ...inputStyle, width: 155, padding: '7px 12px', borderRadius: 999 }}
+            className="bg-[#0B0D12]/80 border border-[#F5F5F2]/12 hover:border-[#F5F5F2]/25 focus:border-[#38BDF8]/50 rounded-full text-[#F5F5F2] text-[12.5px] font-medium px-3.5 py-2 outline-none transition-colors duration-150 cursor-pointer"
           >
-            <option value="">All Genres</option>
+            <option value="" className="bg-[#13161F]">
+              All Genres
+            </option>
             {genres.map((g) => (
-              <option key={g} value={g}>
+              <option key={g} value={g} className="bg-[#13161F]">
                 {g}
               </option>
             ))}
@@ -179,29 +204,29 @@ export default function MangaBrowse() {
           <select
             value={normalizedSort}
             onChange={(e) => setParam('sort', e.target.value)}
-            style={{ ...inputStyle, width: 155, padding: '7px 12px', borderRadius: 999 }}
+            className="bg-[#0B0D12]/80 border border-[#F5F5F2]/12 hover:border-[#F5F5F2]/25 focus:border-[#38BDF8]/50 rounded-full text-[#F5F5F2] text-[12.5px] font-medium px-3.5 py-2 outline-none transition-colors duration-150 cursor-pointer"
           >
             {SORTS.map((s) => (
-              <option key={s.val} value={s.val}>
+              <option key={s.val} value={s.val} className="bg-[#13161F]">
                 {s.label}
               </option>
             ))}
           </select>
-
-          {total > 0 && (
-            <span className="text-[12px] text-[#F5F5F2]/55 font-medium">
-              {total.toLocaleString()} titles
-            </span>
-          )}
         </div>
       </div>
 
-      {/* Grid */}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(165px,1fr))] gap-[18px]">
+      {/* Results Grid */}
+      <motion.div
+        key={gridKey}
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: 'easeOut' }}
+        className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-5"
+      >
         {loading && page === 1
-          ? Array.from({ length: 24 }).map((_, i) => <SkeletonCard key={i} w={165} h={232} />)
-          : results.map((m) => <AnimeCard key={m.id} media={m} w={165} h={232} onAdd={openAdd} />)}
-      </div>
+          ? Array.from({ length: 24 }).map((_, i) => <SkeletonCard key={i} />)
+          : results.map((m) => <AnimeCard key={m.id} media={m} onAdd={openAdd} />)}
+      </motion.div>
 
       {results.length === 0 && !loading && (
         <div className="text-center py-16 text-[#F5F5F2]/60">
@@ -210,14 +235,14 @@ export default function MangaBrowse() {
       )}
 
       {hasMore && !loading && (
-        <div className="text-center mt-8">
+        <div className="text-center mt-10">
           <button
             onClick={() => {
               const np = page + 1;
               setPage(np);
               loadManga(np);
             }}
-            className="px-8 py-2.5 rounded-full bg-[#13161F] hover:bg-[#1C202D] border border-[#F5F5F2]/15 text-[#F5F5F2] text-[13px] font-bold cursor-pointer transition-colors"
+            className="px-8 py-2.5 rounded-full bg-[#13161F] hover:bg-[#1C202D] border border-[#F5F5F2]/15 hover:border-[#F5F5F2]/30 text-[#F5F5F2] text-[13px] font-bold cursor-pointer transition-colors duration-150"
           >
             Load More
           </button>
@@ -267,7 +292,7 @@ export default function MangaBrowse() {
           <button
             onClick={handleAdd}
             disabled={saving}
-            className="py-2.5 rounded-full bg-[#38BDF8] text-[#0B0D12] font-bold text-[14px] border-none cursor-pointer disabled:opacity-60"
+            className="py-2.5 rounded-full bg-[#38BDF8] text-[#0B0D12] font-bold text-[14px] border-none cursor-pointer disabled:opacity-60 transition-opacity duration-150"
           >
             {saving ? 'Saving…' : 'Add to Library'}
           </button>

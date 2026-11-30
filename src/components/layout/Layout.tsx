@@ -27,12 +27,14 @@ const NAV_LINKS = [
 function TopNav({ sidebarOpen, setSidebarOpen, isMobile, isScrolled }: TopNavProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [hoveredNav, setHoveredNav] = useState<string | null>(null);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [q, setQ] = useState('');
   const [suggestions, setSuggestions] = useState<AniListMedia[]>([]);
 
   const router = useRouter();
   const navigate = (path: string) => router.push(path);
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const pathname = usePathname() || '/';
   const searchParams = useSearchParams();
   const search = searchParams?.toString() ? `?${searchParams.toString()}` : '';
@@ -209,13 +211,111 @@ function TopNav({ sidebarOpen, setSidebarOpen, isMobile, isScrolled }: TopNavPro
               </svg>
             </button>
 
-            <button
-              onClick={() => navigate(user ? `/user/${user.username}` : '/login')}
-              aria-label="Profile"
-              className="bg-transparent border-none p-0 cursor-pointer text-[#F5F5F2] flex items-center justify-center"
+            <div
+              className="relative flex items-center"
+              onMouseEnter={() => {
+                if (profileCloseTimerRef.current) {
+                  clearTimeout(profileCloseTimerRef.current);
+                  profileCloseTimerRef.current = null;
+                }
+                setProfileMenuOpen(true);
+              }}
+              onMouseLeave={() => {
+                profileCloseTimerRef.current = setTimeout(() => {
+                  setProfileMenuOpen(false);
+                }, 150);
+              }}
             >
-              <User size={isScrolled ? 19 : 22} strokeWidth={2} />
-            </button>
+              <button
+                onClick={() => {
+                  if (user) {
+                    setProfileMenuOpen(false);
+                    navigate(`/user/${user.username}`);
+                  }
+                }}
+                aria-label="Profile"
+                className={`bg-transparent border-none p-0 text-[#F5F5F2] flex items-center justify-center ${
+                  user ? 'cursor-pointer' : 'cursor-default'
+                }`}
+              >
+                <User size={isScrolled ? 19 : 22} strokeWidth={2} />
+              </button>
+
+              <AnimatePresence>
+                {profileMenuOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -6, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -4, scale: 0.96 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 28, mass: 0.6 }}
+                    className="absolute right-0 top-full pt-3 z-50"
+                  >
+                    <div className="min-w-[168px] rounded-2xl bg-[#0B0D12]/90 backdrop-blur-xl border border-[#F5F5F2]/15 p-1.5 shadow-2xl flex flex-col gap-0.5">
+                      {user ? (
+                        <>
+                          <div className="px-3 py-2 border-b border-[#F5F5F2]/10 mb-0.5">
+                            <p className="text-[12.5px] font-bold text-[#F5F5F2] m-0 truncate">
+                              {user.username}
+                            </p>
+                            <p className="text-[11px] text-[#38BDF8] m-0 font-medium">
+                              Level {user.level}
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              navigate(`/user/${user.username}`);
+                            }}
+                            className="w-full text-left px-3 py-2 rounded-xl bg-transparent hover:bg-[#F5F5F2]/10 border-none text-[13px] font-semibold text-[#F5F5F2] cursor-pointer transition-colors duration-150"
+                          >
+                            Profile
+                          </button>
+                          <button
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              navigate('/settings');
+                            }}
+                            className="w-full text-left px-3 py-2 rounded-xl bg-transparent hover:bg-[#F5F5F2]/10 border-none text-[13px] font-semibold text-[#F5F5F2]/85 hover:text-[#F5F5F2] cursor-pointer transition-colors duration-150"
+                          >
+                            Settings
+                          </button>
+                          <button
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              logout();
+                            }}
+                            className="w-full text-left px-3 py-2 rounded-xl bg-transparent hover:bg-[#EF4444]/15 border-none text-[13px] font-semibold text-[#EF4444] cursor-pointer transition-colors duration-150"
+                          >
+                            Log out
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              navigate('/login');
+                            }}
+                            className="w-full text-left px-3 py-2 rounded-xl bg-transparent hover:bg-[#F5F5F2]/10 border-none text-[13px] font-semibold text-[#F5F5F2] cursor-pointer transition-colors duration-150"
+                          >
+                            Login
+                          </button>
+                          <button
+                            onClick={() => {
+                              setProfileMenuOpen(false);
+                              navigate('/signup');
+                            }}
+                            className="w-full text-left px-3 py-2 rounded-xl bg-[#F5F5F2] hover:bg-[#38BDF8] border-none text-[13px] font-bold text-[#0B0D12] cursor-pointer transition-colors duration-150"
+                          >
+                            Sign Up
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
           </motion.div>
         </motion.header>
       </div>
@@ -336,9 +436,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         className={
           isHome
             ? 'flex-1 w-full'
-            : isMobile
-              ? 'flex-1 w-full max-w-[1440px] mx-auto pt-[88px] px-6 pb-16'
-              : 'flex-1 w-full max-w-[1440px] mx-auto pt-[110px] px-[80px] pb-12'
+            : 'flex-1 w-full max-w-[1440px] mx-auto pt-[92px] md:pt-[110px] px-6 md:px-12 lg:px-[80px] pb-14'
         }
       >
         {children}
