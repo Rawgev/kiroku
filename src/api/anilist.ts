@@ -144,6 +144,68 @@ export async function searchMedia(params: SearchParams): Promise<{ search: AniLi
   );
 }
 
+// ── Combined Anime + Manga search (1 request, interleaved/shuffled) ────────────
+export async function searchAllMedia(params: Omit<SearchParams, 'type' | 'countryOfOrigin'>): Promise<{
+  media: AniListMedia[];
+  hasNextPage: boolean;
+  total: number;
+}> {
+  const { query, genre, format, sort = 'POPULARITY_DESC', page = 1 } = params;
+
+  const variables: Record<string, unknown> = {
+    page,
+    perPage: 12,
+    sort: [sort],
+  };
+  if (query?.trim()) variables.search = query;
+  if (genre) variables.genre = genre;
+  if (format) variables.format = format;
+
+  const data = await gql<{
+    anime: AniListPage;
+    manga: AniListPage;
+  }>(
+    `query($search:String,$genre:String,$format:MediaFormat,$sort:[MediaSort],$page:Int,$perPage:Int){
+      anime: Page(page:$page, perPage:$perPage){
+        pageInfo { total currentPage lastPage hasNextPage }
+        media(search:$search, type:ANIME, genre:$genre, format:$format, sort:$sort, isAdult:false){
+          ${CARD_FIELDS}
+        }
+      }
+      manga: Page(page:$page, perPage:$perPage){
+        pageInfo { total currentPage lastPage hasNextPage }
+        media(search:$search, type:MANGA, genre:$genre, format:$format, sort:$sort, isAdult:false){
+          ${CARD_FIELDS}
+        }
+      }
+    }`,
+    variables,
+  );
+
+  const animeList = data.anime?.media || [];
+  const mangaList = data.manga?.media || [];
+  const combined: AniListMedia[] = [];
+  const maxLen = Math.max(animeList.length, mangaList.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (animeList[i]) combined.push(animeList[i]);
+    if (mangaList[i]) combined.push(mangaList[i]);
+  }
+
+  // Light shuffle when browsing without a specific search query so both Anime & Manga mix naturally
+  if (!query?.trim()) {
+    for (let i = combined.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [combined[i], combined[j]] = [combined[j], combined[i]];
+    }
+  }
+
+  return {
+    media: combined,
+    hasNextPage: Boolean(data.anime?.pageInfo?.hasNextPage || data.manga?.pageInfo?.hasNextPage),
+    total: (data.anime?.pageInfo?.total || 0) + (data.manga?.pageInfo?.total || 0),
+  };
+}
+
 // ── Seasonal anime ────────────────────────────────────────────────────────────
 export type AniListSeason = 'WINTER' | 'SPRING' | 'SUMMER' | 'FALL';
 

@@ -4,7 +4,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Search as SearchIcon } from 'lucide-react';
-import { searchMedia, fetchGenres } from '@/api/anilist';
+import { searchMedia, searchAllMedia, fetchGenres } from '@/api/anilist';
 import { AnimeCard, SkeletonCard, Spinner, Modal } from '@/components/ui';
 import { C, STATUS_LABELS } from '@/constants/colors';
 import type { AniListMedia, WatchStatus } from '@/types';
@@ -101,22 +101,36 @@ export default function Search() {
     async (p = 1) => {
       setLoading(true);
       try {
-        const apiType = type === 'ALL' ? undefined : type === 'ANIME' ? 'ANIME' : 'MANGA';
-        const countryOfOrigin = type === 'MANHWA' ? 'KR' : type === 'MANHUA' ? 'CN' : undefined;
-        const { search } = await searchMedia({
-          query: q || undefined,
-          type: apiType,
-          genre: genre || undefined,
-          sort,
-          format: format || undefined,
-          page: p,
-          perPage: 24,
-          countryOfOrigin,
-        });
-        if (p === 1) setResults(search.media);
-        else setResults((prev) => [...prev, ...search.media]);
-        setHasMore(search.pageInfo.hasNextPage);
-        setTotal(search.pageInfo.total);
+        if (type === 'ALL') {
+          const res = await searchAllMedia({
+            query: q || undefined,
+            genre: genre || undefined,
+            sort,
+            format: format || undefined,
+            page: p,
+          });
+          if (p === 1) setResults(res.media);
+          else setResults((prev) => [...prev, ...res.media]);
+          setHasMore(res.hasNextPage);
+          setTotal(res.total);
+        } else {
+          const apiType = type === 'ANIME' ? 'ANIME' : 'MANGA';
+          const countryOfOrigin = type === 'MANHWA' ? 'KR' : type === 'MANHUA' ? 'CN' : undefined;
+          const { search } = await searchMedia({
+            query: q || undefined,
+            type: apiType,
+            genre: genre || undefined,
+            sort,
+            format: format || undefined,
+            page: p,
+            perPage: 24,
+            countryOfOrigin,
+          });
+          if (p === 1) setResults(search.media);
+          else setResults((prev) => [...prev, ...search.media]);
+          setHasMore(search.pageInfo.hasNextPage);
+          setTotal(search.pageInfo.total);
+        }
       } catch (e) {
         console.error(e);
       } finally {
