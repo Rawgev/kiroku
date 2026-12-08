@@ -1,4 +1,9 @@
+import dns from 'node:dns';
 import mongoose from 'mongoose';
+
+if (process.env.NODE_ENV !== 'production') {
+  dns.setServers(['1.1.1.1', '1.0.0.1']);
+}
 
 interface MongooseCache {
   conn: typeof mongoose | null;
