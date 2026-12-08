@@ -42,6 +42,8 @@ function TopNav({ sidebarOpen, setSidebarOpen, isMobile, isScrolled }: TopNavPro
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchBoxRef = useRef<HTMLDivElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const profileHoverOpenedAtRef = useRef<number>(0);
 
   useEffect(() => {
     if (searchOpen) {
@@ -59,6 +61,7 @@ function TopNav({ sidebarOpen, setSidebarOpen, isMobile, isScrolled }: TopNavPro
         setSearchOpen(true);
       } else if (e.key === 'Escape') {
         setSearchOpen(false);
+        setProfileMenuOpen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -70,12 +73,15 @@ function TopNav({ sidebarOpen, setSidebarOpen, isMobile, isScrolled }: TopNavPro
       if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
         setSearchOpen(false);
       }
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
     };
-    if (searchOpen) {
+    if (searchOpen || profileMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [searchOpen]);
+  }, [searchOpen, profileMenuOpen]);
 
   useEffect(() => {
     const trimmed = q.trim();
@@ -214,15 +220,21 @@ function TopNav({ sidebarOpen, setSidebarOpen, isMobile, isScrolled }: TopNavPro
             </button>
 
             <div
+              ref={profileMenuRef}
               className="relative flex items-center"
-              onMouseEnter={() => {
+              onPointerEnter={(e) => {
+                if (e.pointerType !== 'mouse') return;
                 if (profileCloseTimerRef.current) {
                   clearTimeout(profileCloseTimerRef.current);
                   profileCloseTimerRef.current = null;
                 }
+                if (!profileMenuOpen) {
+                  profileHoverOpenedAtRef.current = Date.now();
+                }
                 setProfileMenuOpen(true);
               }}
-              onMouseLeave={() => {
+              onPointerLeave={(e) => {
+                if (e.pointerType !== 'mouse') return;
                 profileCloseTimerRef.current = setTimeout(() => {
                   setProfileMenuOpen(false);
                 }, 150);
@@ -230,15 +242,18 @@ function TopNav({ sidebarOpen, setSidebarOpen, isMobile, isScrolled }: TopNavPro
             >
               <button
                 onClick={() => {
-                  if (user) {
-                    setProfileMenuOpen(false);
-                    navigate(`/user/${user.username}`);
+                  if (profileCloseTimerRef.current) {
+                    clearTimeout(profileCloseTimerRef.current);
+                    profileCloseTimerRef.current = null;
                   }
+                  if (profileMenuOpen && Date.now() - profileHoverOpenedAtRef.current < 300) {
+                    return;
+                  }
+                  setProfileMenuOpen((prev) => !prev);
                 }}
-                aria-label="Profile"
-                className={`bg-transparent border-none p-0 text-[#F5F5F2] flex items-center justify-center ${
-                  user ? 'cursor-pointer' : 'cursor-default'
-                }`}
+                aria-label="Profile menu"
+                aria-expanded={profileMenuOpen}
+                className="bg-transparent border-none p-0 text-[#F5F5F2] flex items-center justify-center cursor-pointer"
               >
                 <User size={isScrolled ? 19 : 22} strokeWidth={2} />
               </button>
