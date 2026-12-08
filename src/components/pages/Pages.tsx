@@ -14,15 +14,17 @@ import {
   BookMarked,
   MessageSquare,
   Heart,
-  Award,
   Compass,
   User as UserIcon,
+  LayoutGrid,
+  List as ListIcon,
+  Sparkles,
 } from 'lucide-react';
 import { getPublicProfile, getUserLibrary, getReviews, updateProfile, uploadImage } from '@/api/backend';
 import { fetchMediaDetail } from '@/api/anilist';
 import { useAuth } from '@/context/AuthContext';
 import { ConfirmDeleteModal, StatusBadge, Modal, Spinner } from '@/components/ui';
-import { C, inputStyle, btnPrimaryStyle, btnGhostStyle } from '@/constants/colors';
+import { C, STATUS_COLORS, inputStyle, btnPrimaryStyle, btnGhostStyle } from '@/constants/colors';
 import type { User, MediaEntry, Review } from '@/types';
 export function Profile() {
   const { username } = useParams() as { username: string };
@@ -35,6 +37,8 @@ export function Profile() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [stats_, setStats_] = useState<Record<string, number>>({});
   const [tab, setTab] = useState<'library' | 'reviews' | 'favorites'>('library');
+  const [libraryFilter, setLibraryFilter] = useState<string>('all');
+  const [libraryView, setLibraryView] = useState<'grid' | 'list'>('grid');
   const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
   const [bio, setBio] = useState('');
@@ -273,6 +277,19 @@ export function Profile() {
   }
 
   const favorites = entries.filter((e) => e.isFavorite);
+  const trackedCount = stats_?.entriesCount ?? entries.length;
+  const reviewsCount = stats_?.reviewsCount ?? reviews.length;
+  const favoritesCount = stats_?.favoritesCount ?? favorites.length;
+
+  const statusCounts = entries.reduce<Record<string, number>>((acc, item) => {
+    acc[item.status] = (acc[item.status] || 0) + 1;
+    return acc;
+  }, {});
+  const statusKeys = Object.keys(statusCounts);
+  const filteredEntries =
+    libraryFilter === 'all'
+      ? entries
+      : entries.filter((e) => e.status === libraryFilter);
 
   const allCharacters = favoriteDetails.flatMap((m) =>
     m.characters?.edges?.map((edge: any) => ({
@@ -284,25 +301,23 @@ export function Profile() {
   const uniqueCharacters = Array.from(new Map(allCharacters.map(c => [c.name, c])).values()).slice(0, 24);
 
   return (
-    <div className="w-full max-w-[1100px] mx-auto space-y-6">
+    <div className="w-full max-w-[1140px] mx-auto space-y-6">
       {/* Banner */}
       <div
-        className="w-full h-36 sm:h-48 md:h-52 rounded-2xl overflow-hidden border border-[#F5F5F2]/10 relative"
+        className="w-full h-40 sm:h-52 rounded-2xl overflow-hidden border border-[#F5F5F2]/10 relative"
         style={{
           background: profile.banner
             ? `url(${profile.banner}) center/cover no-repeat`
-            : 'linear-gradient(135deg, rgba(56, 189, 248, 0.18) 0%, rgba(19, 22, 31, 0.94) 55%, rgba(125, 211, 252, 0.12) 100%)',
+            : 'linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(19, 22, 31, 0.94) 55%, rgba(125, 211, 252, 0.12) 100%)',
         }}
       >
-        {profile.banner && (
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0B0D12]/60 via-transparent to-transparent" />
-        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B0D12]/80 via-[#0B0D12]/15 to-transparent" />
       </div>
 
-      {/* Profile header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12 sm:-mt-14 px-4 sm:px-6 relative z-10">
+      {/* Profile Header */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-14 sm:-mt-16 px-4 sm:px-6 relative z-10">
         <div className="flex items-end gap-4 sm:gap-5 min-w-0">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full shrink-0 border-4 border-[#0B0D12] bg-[#13161F] overflow-hidden flex items-center justify-center shadow-xl">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full shrink-0 border-4 border-[#0B0D12] bg-[#13161F] overflow-hidden flex items-center justify-center shadow-2xl">
             {profile.avatar ? (
               <img src={profile.avatar} alt={profile.username} className="w-full h-full object-cover" />
             ) : (
@@ -310,9 +325,15 @@ export function Profile() {
             )}
           </div>
           <div className="pb-1 min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#F5F5F2] tracking-tight truncate m-0">
-              {profile.username}
-            </h1>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-[#F5F5F2] tracking-tight truncate m-0">
+                {profile.username}
+              </h1>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#38BDF8]/15 border border-[#38BDF8]/30 text-[#7DD3FC] text-[11px] font-bold">
+                <Sparkles size={11} />
+                Lv. {profile.level}
+              </span>
+            </div>
             <p className="text-sm text-[#F5F5F2]/65 mt-1 mb-0 line-clamp-2">
               {profile.bio || 'No bio yet.'}
             </p>
@@ -329,105 +350,276 @@ export function Profile() {
         )}
       </div>
 
-      {/* Stat chips */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        {[
-          {
-            label: 'Titles Tracked',
-            val: stats_?.entriesCount || entries.length,
-            color: '#38BDF8',
-            icon: <BookMarked size={18} />,
-          },
-          {
-            label: 'Reviews',
-            val: stats_?.reviewsCount || reviews.length,
-            color: '#10B981',
-            icon: <MessageSquare size={18} />,
-          },
-          {
-            label: 'Favorites',
-            val: stats_?.favoritesCount || favorites.length,
-            color: '#EC4899',
-            icon: <Heart size={18} />,
-          },
-          {
-            label: 'Level',
-            val: profile.level,
-            color: '#F59E0B',
-            icon: <Award size={18} />,
-          },
-        ].map((s) => (
-          <div
-            key={s.label}
-            className="bg-[#13161F]/80 backdrop-blur-md border border-[#F5F5F2]/10 rounded-2xl p-4 flex items-center gap-3.5"
+      {/* Integrated Metrics & Library Breakdown Strip */}
+      <div className="bg-[#13161F]/80 backdrop-blur-md border border-[#F5F5F2]/10 rounded-2xl p-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div className="flex items-center flex-wrap gap-6 sm:gap-8">
+          <button
+            onClick={() => setTab('library')}
+            className="bg-transparent border-none p-0 cursor-pointer flex items-center gap-3 text-left group"
           >
-            <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-              style={{ backgroundColor: `${s.color}1A`, color: s.color }}
-            >
-              {s.icon}
+            <div className="w-9 h-9 rounded-xl bg-[#38BDF8]/15 text-[#38BDF8] flex items-center justify-center shrink-0">
+              <BookMarked size={17} />
             </div>
-            <div className="min-w-0">
-              <p className="text-xl font-extrabold tracking-tight m-0" style={{ color: s.color }}>
-                {s.val}
+            <div>
+              <p className="text-lg font-extrabold text-[#F5F5F2] group-hover:text-[#38BDF8] transition-colors m-0 leading-tight">
+                {trackedCount}
               </p>
-              <p className="text-xs font-medium text-[#F5F5F2]/60 m-0 truncate">{s.label}</p>
+              <p className="text-[11px] font-medium text-[#F5F5F2]/55 m-0">Titles Tracked</p>
+            </div>
+          </button>
+
+          <div className="h-7 w-px bg-[#F5F5F2]/10 hidden sm:block" />
+
+          <button
+            onClick={() => setTab('reviews')}
+            className="bg-transparent border-none p-0 cursor-pointer flex items-center gap-3 text-left group"
+          >
+            <div className="w-9 h-9 rounded-xl bg-[#10B981]/15 text-[#10B981] flex items-center justify-center shrink-0">
+              <MessageSquare size={17} />
+            </div>
+            <div>
+              <p className="text-lg font-extrabold text-[#F5F5F2] group-hover:text-[#10B981] transition-colors m-0 leading-tight">
+                {reviewsCount}
+              </p>
+              <p className="text-[11px] font-medium text-[#F5F5F2]/55 m-0">Reviews</p>
+            </div>
+          </button>
+
+          <div className="h-7 w-px bg-[#F5F5F2]/10 hidden sm:block" />
+
+          <button
+            onClick={() => setTab('favorites')}
+            className="bg-transparent border-none p-0 cursor-pointer flex items-center gap-3 text-left group"
+          >
+            <div className="w-9 h-9 rounded-xl bg-[#EC4899]/15 text-[#EC4899] flex items-center justify-center shrink-0">
+              <Heart size={17} />
+            </div>
+            <div>
+              <p className="text-lg font-extrabold text-[#F5F5F2] group-hover:text-[#EC4899] transition-colors m-0 leading-tight">
+                {favoritesCount}
+              </p>
+              <p className="text-[11px] font-medium text-[#F5F5F2]/55 m-0">Favorites</p>
+            </div>
+          </button>
+        </div>
+
+        {/* Status Distribution Bar */}
+        {entries.length > 0 && (
+          <div className="lg:w-[340px] shrink-0 space-y-2">
+            <div className="h-2 w-full rounded-full bg-[#F5F5F2]/10 overflow-hidden flex">
+              {statusKeys.map((status) => {
+                const pct = (statusCounts[status] / entries.length) * 100;
+                return (
+                  <div
+                    key={status}
+                    style={{
+                      width: `${pct}%`,
+                      backgroundColor: STATUS_COLORS[status] || '#38BDF8',
+                    }}
+                    title={`${status.replace(/_/g, ' ')}: ${statusCounts[status]}`}
+                  />
+                );
+              })}
+            </div>
+            <div className="flex items-center flex-wrap gap-x-3 gap-y-1">
+              {statusKeys.map((status) => (
+                <span key={status} className="inline-flex items-center gap-1.5 text-[11px] text-[#F5F5F2]/65 capitalize">
+                  <span
+                    className="w-2 h-2 rounded-full"
+                    style={{ backgroundColor: STATUS_COLORS[status] || '#38BDF8' }}
+                  />
+                  {status.replace(/_/g, ' ')} ({statusCounts[status]})
+                </span>
+              ))}
             </div>
           </div>
-        ))}
+        )}
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-1 border-b border-[#F5F5F2]/10">
-        {(['library', 'reviews', 'favorites'] as const).map((t) => {
-          const active = tab === t;
-          return (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`px-4 py-2.5 bg-transparent border-none cursor-pointer text-sm font-semibold capitalize transition-colors -mb-px border-b-2 ${
-                active
-                  ? 'text-[#38BDF8] border-b-[#38BDF8]'
-                  : 'text-[#F5F5F2]/60 hover:text-[#F5F5F2] border-b-transparent'
-              }`}
-            >
-              {t}
-            </button>
-          );
-        })}
+      {/* Segmented Pill Tabs */}
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="inline-flex items-center gap-1 p-1 rounded-xl bg-[#13161F]/80 border border-[#F5F5F2]/10">
+          {([
+            { id: 'library', label: 'Library', count: entries.length },
+            { id: 'reviews', label: 'Reviews', count: reviews.length },
+            { id: 'favorites', label: 'Favorites', count: favorites.length },
+          ] as const).map((t) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={`px-4 py-1.5 rounded-lg border-none cursor-pointer text-xs sm:text-sm font-semibold transition-all flex items-center gap-2 ${
+                  active
+                    ? 'bg-[#38BDF8] text-[#0B0D12] shadow-sm'
+                    : 'bg-transparent text-[#F5F5F2]/65 hover:text-[#F5F5F2]'
+                }`}
+              >
+                <span>{t.label}</span>
+                <span
+                  className={`text-[11px] px-1.5 py-0.5 rounded-md font-bold ${
+                    active ? 'bg-[#0B0D12]/15 text-[#0B0D12]' : 'bg-[#F5F5F2]/10 text-[#F5F5F2]/70'
+                  }`}
+                >
+                  {t.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {tab === 'library' && entries.length > 0 && (
+          <div className="flex items-center gap-2">
+            <div className="inline-flex items-center p-1 rounded-xl bg-[#13161F]/80 border border-[#F5F5F2]/10">
+              <button
+                onClick={() => setLibraryView('grid')}
+                aria-label="Grid view"
+                className={`p-1.5 rounded-lg border-none cursor-pointer transition-colors ${
+                  libraryView === 'grid'
+                    ? 'bg-[#F5F5F2]/15 text-[#F5F5F2]'
+                    : 'bg-transparent text-[#F5F5F2]/50 hover:text-[#F5F5F2]'
+                }`}
+              >
+                <LayoutGrid size={15} />
+              </button>
+              <button
+                onClick={() => setLibraryView('list')}
+                aria-label="List view"
+                className={`p-1.5 rounded-lg border-none cursor-pointer transition-colors ${
+                  libraryView === 'list'
+                    ? 'bg-[#F5F5F2]/15 text-[#F5F5F2]'
+                    : 'bg-transparent text-[#F5F5F2]/50 hover:text-[#F5F5F2]'
+                }`}
+              >
+                <ListIcon size={15} />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {tab === 'library' && (
-        <div className="flex flex-col gap-2.5">
-          {entries.slice(0, 20).map((e) => (
-            <div
-              key={e._id}
-              onClick={() => navigate(`/${e.mediaType === 'anime' ? 'anime' : 'manga'}/${e.mediaId}`)}
-              className="bg-[#13161F]/80 border border-[#F5F5F2]/10 hover:border-[#38BDF8]/40 rounded-xl p-3 flex items-center gap-3.5 cursor-pointer transition-colors"
-            >
-              <img
-                src={e.coverImage}
-                alt={e.title}
-                className="w-11 h-[60px] rounded-lg object-cover shrink-0"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-[#F5F5F2] truncate m-0 mb-1.5">
-                  {e.title}
-                </p>
-                <StatusBadge status={e.status} />
-              </div>
-              {e.score > 0 && (
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-[#F59E0B] shrink-0">
-                  <Star size={13} className="fill-[#F59E0B]" />
-                  {e.score}
-                </span>
-              )}
+        <div className="space-y-4">
+          {/* Status filter pills */}
+          {entries.length > 0 && statusKeys.length > 1 && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                onClick={() => setLibraryFilter('all')}
+                className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer border transition-colors ${
+                  libraryFilter === 'all'
+                    ? 'bg-[#F5F5F2] text-[#0B0D12] border-[#F5F5F2]'
+                    : 'bg-[#13161F]/80 text-[#F5F5F2]/65 border-[#F5F5F2]/10 hover:border-[#F5F5F2]/25'
+                }`}
+              >
+                All ({entries.length})
+              </button>
+              {statusKeys.map((status) => (
+                <button
+                  key={status}
+                  onClick={() => setLibraryFilter(status)}
+                  className={`px-3 py-1 rounded-full text-xs font-semibold capitalize cursor-pointer border transition-colors ${
+                    libraryFilter === status
+                      ? 'bg-[#F5F5F2] text-[#0B0D12] border-[#F5F5F2]'
+                      : 'bg-[#13161F]/80 text-[#F5F5F2]/65 border-[#F5F5F2]/10 hover:border-[#F5F5F2]/25'
+                  }`}
+                >
+                  {status.replace(/_/g, ' ')} ({statusCounts[status]})
+                </button>
+              ))}
             </div>
-          ))}
-          {entries.length === 0 && (
+          )}
+
+          {filteredEntries.length > 0 ? (
+            libraryView === 'grid' ? (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                {filteredEntries.slice(0, 30).map((e) => (
+                  <div
+                    key={e._id}
+                    onClick={() => navigate(`/${e.mediaType === 'anime' ? 'anime' : 'manga'}/${e.mediaId}`)}
+                    className="group relative aspect-[2/3] rounded-2xl overflow-hidden bg-[#13161F] border border-[#F5F5F2]/10 hover:border-[#38BDF8]/50 cursor-pointer transition-all"
+                  >
+                    <img
+                      src={e.coverImage}
+                      alt={e.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0B0D12] via-[#0B0D12]/35 to-transparent" />
+
+                    {/* Top badges */}
+                    <div className="absolute top-2.5 left-2.5 right-2.5 flex items-start justify-between gap-1.5">
+                      <StatusBadge status={e.status} />
+                      {e.score > 0 && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#0B0D12]/80 backdrop-blur-md border border-[#F5F5F2]/15 text-[11px] font-bold text-[#F59E0B] shrink-0">
+                          <Star size={10} className="fill-[#F59E0B]" />
+                          {e.score}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Bottom title & meta */}
+                    <div className="absolute bottom-0 left-0 right-0 p-3">
+                      <p className="text-xs sm:text-sm font-bold text-[#F5F5F2] line-clamp-2 m-0 leading-snug">
+                        {e.title}
+                      </p>
+                      <div className="flex items-center justify-between gap-2 mt-1.5 text-[10px] font-semibold text-[#F5F5F2]/60 uppercase tracking-wider">
+                        <span>{e.mediaType}</span>
+                        {e.progress > 0 && (
+                          <span>
+                            {e.mediaType === 'anime' ? 'Ep' : 'Ch'} {e.progress}
+                            {e.totalProgress ? `/${e.totalProgress}` : ''}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {filteredEntries.slice(0, 30).map((e) => (
+                  <div
+                    key={e._id}
+                    onClick={() => navigate(`/${e.mediaType === 'anime' ? 'anime' : 'manga'}/${e.mediaId}`)}
+                    className="bg-[#13161F]/80 border border-[#F5F5F2]/10 hover:border-[#38BDF8]/40 rounded-xl p-3 flex items-center gap-3.5 cursor-pointer transition-colors"
+                  >
+                    <img
+                      src={e.coverImage}
+                      alt={e.title}
+                      className="w-11 h-[60px] rounded-lg object-cover shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-[#F5F5F2] truncate m-0 mb-1">
+                        {e.title}
+                      </p>
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <StatusBadge status={e.status} />
+                        <span className="text-[11px] font-medium text-[#F5F5F2]/50 uppercase">
+                          {e.mediaType}
+                        </span>
+                        {e.progress > 0 && (
+                          <span className="text-[11px] text-[#F5F5F2]/55">
+                            • {e.mediaType === 'anime' ? 'Ep' : 'Ch'} {e.progress}
+                            {e.totalProgress ? `/${e.totalProgress}` : ''}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {e.score > 0 && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/20 text-xs font-bold text-[#F59E0B] shrink-0">
+                        <Star size={12} className="fill-[#F59E0B]" />
+                        {e.score}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )
+          ) : (
             <div className="bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-2xl py-12 px-4 text-center">
-              <p className="text-sm text-[#F5F5F2]/60 m-0 mb-3">No entries yet.</p>
-              {isOwn && (
+              <p className="text-sm text-[#F5F5F2]/60 m-0 mb-3">
+                {entries.length === 0 ? 'No entries yet.' : 'No entries match this filter.'}
+              </p>
+              {isOwn && entries.length === 0 && (
                 <Link
                   href="/search"
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#38BDF8]/15 border border-[#38BDF8]/30 text-[#38BDF8] text-xs font-semibold hover:bg-[#38BDF8]/25 transition-colors"
@@ -442,7 +634,7 @@ export function Profile() {
       )}
 
       {tab === 'reviews' && (
-        <div className="flex flex-col gap-3 relative">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 relative">
           <style>{`
             @keyframes floatUpProfile {
               0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
@@ -452,7 +644,7 @@ export function Profile() {
           {reviews.map((r) => (
             <div
               key={r._id}
-              className="relative bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-2xl p-5"
+              className="relative bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-2xl p-5 flex flex-col justify-between"
             >
               {/* Floating emojis inside this review */}
               {floatingEmojis.filter((fe) => fe.reviewId === r._id).map((fe) => (
@@ -474,9 +666,9 @@ export function Profile() {
 
               <div>
                 <div className="flex justify-between items-center gap-2 mb-2">
-                  <span className="text-sm font-bold text-[#F5F5F2]">{r.mediaTitle}</span>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#F59E0B] shrink-0">
-                    <Star size={13} className="fill-[#F59E0B]" />
+                  <span className="text-sm font-bold text-[#F5F5F2] truncate">{r.mediaTitle}</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#F59E0B]/10 border border-[#F59E0B]/25 text-xs font-bold text-[#F59E0B] shrink-0">
+                    <Star size={12} className="fill-[#F59E0B]" />
                     {r.rating}/10
                   </span>
                 </div>
@@ -484,99 +676,99 @@ export function Profile() {
                 <p className="text-xs sm:text-sm text-[#F5F5F2]/65 leading-relaxed m-0 mb-4">
                   {r.body.slice(0, 200)}…
                 </p>
+              </div>
 
-                <div className="flex gap-2.5 items-center flex-wrap mt-3">
-                  {/* Reddit-style Vote Pill */}
-                  {(() => {
-                    const isUp = me && r.upvotes?.includes(me._id);
-                    const isDown = me && r.downvotes?.includes(me._id);
-                    return (
-                      <div
-                        className={`flex items-center h-8 rounded-full px-2.5 gap-1.5 border transition-colors ${
-                          isUp
-                            ? 'bg-[#FF4500]/10 border-[#FF4500]/60'
-                            : isDown
-                            ? 'bg-[#5A73F3]/10 border-[#5A73F3]/60'
-                            : 'bg-[#F5F5F2]/[0.03] border-[#F5F5F2]/10 hover:border-[#38BDF8]/40'
+              <div className="flex gap-2 items-center flex-wrap pt-2 border-t border-[#F5F5F2]/5">
+                {/* Reddit-style Vote Pill */}
+                {(() => {
+                  const isUp = me && r.upvotes?.includes(me._id);
+                  const isDown = me && r.downvotes?.includes(me._id);
+                  return (
+                    <div
+                      className={`flex items-center h-8 rounded-full px-2.5 gap-1.5 border transition-colors ${
+                        isUp
+                          ? 'bg-[#FF4500]/10 border-[#FF4500]/60'
+                          : isDown
+                          ? 'bg-[#5A73F3]/10 border-[#5A73F3]/60'
+                          : 'bg-[#F5F5F2]/[0.03] border-[#F5F5F2]/10 hover:border-[#38BDF8]/40'
+                      }`}
+                    >
+                      <button
+                        onClick={() => handleVote(r._id, 'up')}
+                        className={`bg-transparent border-none text-xs cursor-pointer px-1 transition-transform hover:scale-125 ${
+                          isUp ? 'text-[#FF4500]' : 'text-[#F5F5F2]/60 hover:text-[#FF4500]'
                         }`}
                       >
-                        <button
-                          onClick={() => handleVote(r._id, 'up')}
-                          className={`bg-transparent border-none text-xs cursor-pointer px-1 transition-transform hover:scale-125 ${
-                            isUp ? 'text-[#FF4500]' : 'text-[#F5F5F2]/60 hover:text-[#FF4500]'
-                          }`}
-                        >
-                          ▲
-                        </button>
-                        <span
-                          className={`text-xs font-extrabold min-w-[16px] text-center ${
-                            isUp ? 'text-[#FF4500]' : isDown ? 'text-[#5A73F3]' : 'text-[#F5F5F2]'
-                          }`}
-                        >
-                          {r.score ?? 0}
-                        </span>
-                        <button
-                          onClick={() => handleVote(r._id, 'down')}
-                          className={`bg-transparent border-none text-xs cursor-pointer px-1 transition-transform hover:scale-125 ${
-                            isDown ? 'text-[#5A73F3]' : 'text-[#F5F5F2]/60 hover:text-[#5A73F3]'
-                          }`}
-                        >
-                          ▼
-                        </button>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Emoji Reaction buttons */}
-                  {[
-                    { emoji: '❤️', type: 'heart', list: r.reactionHeart },
-                    { emoji: '🔥', type: 'fire', list: r.reactionFire },
-                    { emoji: '🤪', type: 'zany', list: r.reactionZany }
-                  ].map(({ emoji, type, list }) => {
-                    const count = list?.length || 0;
-                    const hasReacted = me && list?.includes(me._id);
-                    return (
-                      <button
-                        key={type}
-                        onClick={(e) => {
-                          spawnEmoji(emoji, r._id, e);
-                          handleReact(r._id, type as 'heart' | 'fire' | 'zany');
-                        }}
-                        className={`h-8 px-3 rounded-full text-xs cursor-pointer flex items-center gap-1.5 border transition-colors ${
-                          hasReacted
-                            ? 'bg-[#38BDF8]/15 border-[#38BDF8]/50 text-[#7DD3FC]'
-                            : 'bg-[#F5F5F2]/[0.03] border-[#F5F5F2]/10 text-[#F5F5F2]/80 hover:border-[#38BDF8]/40 hover:bg-[#38BDF8]/10'
+                        ▲
+                      </button>
+                      <span
+                        className={`text-xs font-extrabold min-w-[16px] text-center ${
+                          isUp ? 'text-[#FF4500]' : isDown ? 'text-[#5A73F3]' : 'text-[#F5F5F2]'
                         }`}
                       >
-                        {emoji} {count}
-                      </button>
-                    );
-                  })}
-
-                  {isOwn && (
-                    <div className="ml-auto flex gap-2">
+                        {r.score ?? 0}
+                      </span>
                       <button
-                        onClick={() => openEditModal(r)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F5F5F2]/5 border border-[#F5F5F2]/10 text-[#7DD3FC] hover:bg-[#F5F5F2]/10 text-xs font-semibold cursor-pointer transition-colors"
+                        onClick={() => handleVote(r._id, 'down')}
+                        className={`bg-transparent border-none text-xs cursor-pointer px-1 transition-transform hover:scale-125 ${
+                          isDown ? 'text-[#5A73F3]' : 'text-[#F5F5F2]/60 hover:text-[#5A73F3]'
+                        }`}
                       >
-                        <Pencil size={12} />
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDeleteReview(r._id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/30 text-[#EF4444] hover:bg-[#EF4444]/20 text-xs font-semibold cursor-pointer transition-colors"
-                      >
-                        <Trash2 size={12} />
-                        Delete
+                        ▼
                       </button>
                     </div>
-                  )}
-                </div>
+                  );
+                })()}
+
+                {/* Emoji Reaction buttons */}
+                {[
+                  { emoji: '❤️', type: 'heart', list: r.reactionHeart },
+                  { emoji: '🔥', type: 'fire', list: r.reactionFire },
+                  { emoji: '🤪', type: 'zany', list: r.reactionZany }
+                ].map(({ emoji, type, list }) => {
+                  const count = list?.length || 0;
+                  const hasReacted = me && list?.includes(me._id);
+                  return (
+                    <button
+                      key={type}
+                      onClick={(e) => {
+                        spawnEmoji(emoji, r._id, e);
+                        handleReact(r._id, type as 'heart' | 'fire' | 'zany');
+                      }}
+                      className={`h-8 px-2.5 rounded-full text-xs cursor-pointer flex items-center gap-1 border transition-colors ${
+                        hasReacted
+                          ? 'bg-[#38BDF8]/15 border-[#38BDF8]/50 text-[#7DD3FC]'
+                          : 'bg-[#F5F5F2]/[0.03] border-[#F5F5F2]/10 text-[#F5F5F2]/80 hover:border-[#38BDF8]/40 hover:bg-[#38BDF8]/10'
+                      }`}
+                    >
+                      {emoji} {count}
+                    </button>
+                  );
+                })}
+
+                {isOwn && (
+                  <div className="ml-auto flex gap-1.5">
+                    <button
+                      onClick={() => openEditModal(r)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F5F5F2]/5 border border-[#F5F5F2]/10 text-[#7DD3FC] hover:bg-[#F5F5F2]/10 text-xs font-semibold cursor-pointer transition-colors"
+                    >
+                      <Pencil size={12} />
+                      Edit
+                    </button>
+                    <button
+                      onClick={() => handleDeleteReview(r._id)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/30 text-[#EF4444] hover:bg-[#EF4444]/20 text-xs font-semibold cursor-pointer transition-colors"
+                    >
+                      <Trash2 size={12} />
+                      Delete
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           ))}
           {reviews.length === 0 && (
-            <div className="bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-2xl py-12 px-4 text-center">
+            <div className="md:col-span-2 bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-2xl py-12 px-4 text-center">
               <p className="text-sm text-[#F5F5F2]/60 m-0">No reviews yet.</p>
             </div>
           )}
@@ -586,23 +778,30 @@ export function Profile() {
       {tab === 'favorites' && (
         <>
           {favorites.length > 0 ? (
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3.5">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
               {favorites.map((e) => (
                 <div
                   key={e._id}
                   onClick={() => navigate(`/${e.mediaType === 'anime' ? 'anime' : 'manga'}/${e.mediaId}`)}
-                  className="cursor-pointer group"
+                  className="group relative aspect-[2/3] rounded-2xl overflow-hidden bg-[#13161F] border border-[#F5F5F2]/10 hover:border-[#EC4899]/50 cursor-pointer transition-all"
                 >
-                  <div className="aspect-[2/3] rounded-xl overflow-hidden border border-[#F5F5F2]/10 bg-[#13161F]">
-                    <img
-                      src={e.coverImage}
-                      alt={e.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
+                  <img
+                    src={e.coverImage}
+                    alt={e.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0B0D12] via-[#0B0D12]/30 to-transparent" />
+                  <div className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full bg-[#0B0D12]/75 backdrop-blur-md border border-[#F5F5F2]/15 flex items-center justify-center text-[#EC4899]">
+                    <Heart size={13} className="fill-[#EC4899]" />
                   </div>
-                  <p className="text-xs font-medium text-[#F5F5F2]/90 mt-2 mb-0 truncate">
-                    {e.title}
-                  </p>
+                  <div className="absolute bottom-0 left-0 right-0 p-3">
+                    <p className="text-xs sm:text-sm font-bold text-[#F5F5F2] line-clamp-2 m-0 leading-snug">
+                      {e.title}
+                    </p>
+                    <p className="text-[10px] font-semibold text-[#F5F5F2]/60 uppercase tracking-wider mt-1 mb-0">
+                      {e.mediaType}
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
