@@ -282,9 +282,10 @@ function TopNav({ sidebarOpen, setSidebarOpen, isMobile, isScrolled }: TopNavPro
                             Settings
                           </button>
                           <button
-                            onClick={() => {
+                            onClick={async () => {
                               setProfileMenuOpen(false);
-                              logout();
+                              router.replace('/');
+                              await logout();
                             }}
                             className="w-full text-left px-3 py-2 rounded-xl bg-transparent hover:bg-[#EF4444]/15 border-none text-[13px] font-semibold text-[#EF4444] cursor-pointer transition-colors duration-150"
                           >

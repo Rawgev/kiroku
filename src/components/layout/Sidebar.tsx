@@ -263,9 +263,10 @@ export default function Sidebar({ setSidebarOpen }: SidebarProps) {
                 <Settings size={14} />
               </button>
               <button
-                onClick={() => {
-                  logout();
+                onClick={async () => {
                   setSidebarOpen(false);
+                  router.replace('/');
+                  await logout();
                 }}
                 aria-label="Log out"
                 className="w-8 h-8 rounded-full bg-[#EF4444]/12 hover:bg-[#EF4444]/25 border border-[#EF4444]/25 text-[#EF4444] flex items-center justify-center cursor-pointer transition-colors duration-150"
