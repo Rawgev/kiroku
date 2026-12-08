@@ -68,7 +68,7 @@ export default function Stats() {
         <StatCard label="Avg Score"        value={`${stats.avgScore}/10`}                color={C.warning} icon="⭐" />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18, marginBottom: 18 }}>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-[18px] mb-[18px]">
 
         {/* Score Distribution */}
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 20 }}>
@@ -113,7 +113,7 @@ export default function Stats() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-[18px]">
 
         {/* Genre Radar */}
         <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 20 }}>

@@ -738,7 +738,7 @@ export function Profile() {
             ) : uniqueCharacters.length > 0 ? (
               <div style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(6, 1fr)',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(48px, 1fr))',
                 gap: 8,
                 maxHeight: 120,
                 overflowY: 'auto',

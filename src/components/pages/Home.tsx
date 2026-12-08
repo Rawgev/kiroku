@@ -141,19 +141,17 @@ export default function Home() {
           </div>
 
           {/* Right Column: 3 Horizontal Cards + Chevrons */}
-          <div className="flex flex-col items-start min-w-0 overflow-hidden">
-            <div className="flex items-center gap-6">
+          <div className="flex flex-col items-start min-w-0 overflow-hidden w-full">
+            <div className="flex items-center gap-4 md:gap-6 overflow-x-auto no-scrollbar pr-6 lg:pr-0 w-full">
               <SpotlightPosterCard
                 media={card1}
-                width={276}
-                height={410}
+                variant="primary"
                 onClick={() => card1 && goToMedia(card1)}
               />
 
               <SpotlightPosterCard
                 media={card2}
-                width={224}
-                height={320}
+                variant="secondary"
                 onClick={() => {
                   if (items.length > 1) {
                     setActiveIndex((activeIndex + 1) % items.length);
@@ -163,8 +161,7 @@ export default function Home() {
 
               <SpotlightPosterCard
                 media={card3}
-                width={224}
-                height={320}
+                variant="secondary"
                 onClick={() => {
                   if (items.length > 2) {
                     setActiveIndex((activeIndex + 2) % items.length);
@@ -174,7 +171,7 @@ export default function Home() {
             </div>
 
             {/* Left / Right Chevrons aligned below first card */}
-            <div className="w-full pr-[80px] mt-7 flex items-center justify-between">
+            <div className="w-full pr-6 md:pr-[80px] mt-7 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <button
                   onClick={handlePrev}
@@ -284,30 +281,22 @@ function MediaRow({
     <section
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className="w-full relative"
+      className="w-full relative group"
     >
       {/* Row Header */}
       <div className="pl-[24px] md:pl-[80px] pr-[24px] md:pr-[80px] mb-[18px] flex items-center">
-        <h2 className="text-[24px] md:text-[26px] font-bold text-[#F5F5F2] leading-tight m-0">
+        <h2 className="text-[20px] sm:text-[24px] md:text-[26px] font-bold text-[#F5F5F2] leading-tight m-0">
           {title}
         </h2>
 
-        <motion.button
+        <button
           type="button"
-          initial={false}
-          animate={{
-            opacity: isHovered ? 1 : 0,
-            x: isHovered ? 0 : -6,
-          }}
-          transition={{ duration: 0.2, ease: 'easeOut' }}
           onClick={() => router.push(exploreHref)}
-          className={`ml-[14px] inline-flex items-center gap-1 bg-transparent border-none p-0 text-[14px] font-medium text-[#38BDF8] cursor-pointer ${
-            isHovered ? 'pointer-events-auto' : 'pointer-events-none'
-          }`}
+          className="ml-[14px] inline-flex items-center gap-1 bg-transparent border-none p-0 text-[13px] md:text-[14px] font-medium text-[#38BDF8] cursor-pointer opacity-100 lg:opacity-0 lg:-translate-x-1.5 lg:group-hover:opacity-100 lg:group-hover:translate-x-0 transition-all duration-200 ease-out"
         >
           <span>explore all</span>
           <ChevronRight size={15} strokeWidth={2.2} />
-        </motion.button>
+        </button>
       </div>
 
       {/* Scrollable Card Track + Hover-Reveal Edge Arrows */}
@@ -315,13 +304,13 @@ function MediaRow({
         <div
           ref={trackRef}
           onScroll={updateScrollState}
-          className="flex gap-[20px] overflow-x-auto no-scrollbar pl-[24px] md:pl-[80px] pr-[24px] md:pr-[80px] scroll-smooth"
+          className="flex gap-4 md:gap-[20px] overflow-x-auto no-scrollbar pl-[24px] md:pl-[80px] pr-[24px] md:pr-[80px] scroll-smooth"
         >
           {items.length === 0
             ? Array.from({ length: 5 }).map((_, idx) => (
                 <div
                   key={idx}
-                  className="w-[314px] h-[180px] rounded-[14px] shrink-0 bg-[#E5E5E5]/90"
+                  className="w-[250px] h-[144px] sm:w-[285px] sm:h-[164px] md:w-[314px] md:h-[180px] rounded-[14px] shrink-0 bg-[#E5E5E5]/90"
                 />
               ))
             : items.map((media) => {
@@ -334,7 +323,7 @@ function MediaRow({
                   <div
                     key={media.id}
                     onClick={() => onCardClick(media)}
-                    className="w-[314px] h-[180px] rounded-[14px] shrink-0 relative overflow-hidden bg-[#161922] cursor-pointer"
+                    className="w-[250px] h-[144px] sm:w-[285px] sm:h-[164px] md:w-[314px] md:h-[180px] rounded-[14px] shrink-0 relative overflow-hidden bg-[#161922] cursor-pointer"
                   >
                     {imgSrc && (
                       <img
@@ -405,13 +394,11 @@ function MediaRow({
 
 function SpotlightPosterCard({
   media,
-  width,
-  height,
+  variant,
   onClick,
 }: {
   media: AniListMedia | null;
-  width: number;
-  height: number;
+  variant: 'primary' | 'secondary';
   onClick: () => void;
 }) {
   const poster = media?.coverImage?.extraLarge || media?.coverImage?.large;
@@ -421,11 +408,15 @@ function SpotlightPosterCard({
     : '';
   const score = media?.averageScore ? (media.averageScore / 10).toFixed(1) : null;
 
+  const sizeClass =
+    variant === 'primary'
+      ? 'w-[220px] h-[325px] sm:w-[250px] sm:h-[370px] md:w-[276px] md:h-[410px]'
+      : 'w-[168px] h-[245px] sm:w-[200px] sm:h-[290px] md:w-[224px] md:h-[320px]';
+
   return (
     <div
       onClick={onClick}
-      style={{ width, height }}
-      className={`rounded-[16px] bg-[#161922] overflow-hidden shrink-0 relative ${
+      className={`${sizeClass} rounded-[16px] bg-[#161922] overflow-hidden shrink-0 relative ${
         media ? 'cursor-pointer' : 'cursor-default'
       }`}
     >

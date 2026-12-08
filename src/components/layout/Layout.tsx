@@ -129,7 +129,7 @@ function TopNav({ sidebarOpen, setSidebarOpen, isMobile, isScrolled }: TopNavPro
             className={`flex items-center ${isScrolled ? 'gap-6' : isMobile ? 'gap-5' : 'gap-[64px]'}`}
           >
             <AnimatePresence initial={false} mode="popLayout">
-              {!isScrolled && (
+              {(!isScrolled || isMobile) && (
                 <motion.button
                   key="brand-logo"
                   layout
@@ -138,7 +138,9 @@ function TopNav({ sidebarOpen, setSidebarOpen, isMobile, isScrolled }: TopNavPro
                   exit={{ opacity: 0, width: 0, overflow: 'hidden' }}
                   transition={{ duration: 0.22, ease: 'easeInOut' }}
                   onClick={() => navigate('/')}
-                  className="bg-transparent border-none p-0 cursor-pointer text-[#F5F5F2] text-[24px] font-bold leading-none uppercase whitespace-nowrap shrink-0"
+                  className={`bg-transparent border-none p-0 cursor-pointer text-[#F5F5F2] font-bold leading-none uppercase whitespace-nowrap shrink-0 ${
+                    isScrolled && isMobile ? 'text-[17px]' : 'text-[22px] md:text-[24px]'
+                  }`}
                 >
                   KIROKU
                 </motion.button>

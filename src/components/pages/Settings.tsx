@@ -207,16 +207,10 @@ export default function Settings() {
       )}
 
       {/* Outer Flex Container for Sidebar + Content */}
-      <div style={{ display: 'flex', gap: 28, alignItems: 'stretch' }}>
+      <div className="flex flex-col md:flex-row gap-6 md:gap-7 items-stretch">
         
         {/* Settings Left Navigation Sidebar */}
-        <aside style={{
-          width: 220,
-          flexShrink: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6,
-        }}>
+        <aside className="w-full md:w-[220px] shrink-0 flex flex-row md:flex-col gap-1.5 overflow-x-auto no-scrollbar pb-1 md:pb-0">
           {[
             { id: 'account', label: 'Account', icon: '👤' },
             { id: 'privacy', label: 'Privacy', icon: '🔒' },
