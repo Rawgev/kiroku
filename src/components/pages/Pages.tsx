@@ -19,6 +19,9 @@ import {
   LayoutGrid,
   List as ListIcon,
   Sparkles,
+  Camera,
+  ArrowUpDown,
+  Upload,
 } from 'lucide-react';
 import { getPublicProfile, getUserLibrary, getReviews, updateProfile, uploadImage } from '@/api/backend';
 import { fetchMediaDetail } from '@/api/anilist';
@@ -38,6 +41,8 @@ export function Profile() {
   const [stats_, setStats_] = useState<Record<string, number>>({});
   const [tab, setTab] = useState<'library' | 'reviews' | 'favorites'>('library');
   const [libraryFilter, setLibraryFilter] = useState<string>('all');
+  const [mediaTypeFilter, setMediaTypeFilter] = useState<'all' | 'anime' | 'manga'>('all');
+  const [sortBy, setSortBy] = useState<'recent' | 'score' | 'title' | 'progress'>('recent');
   const [libraryView, setLibraryView] = useState<'grid' | 'list'>('grid');
   const [loading, setLoading] = useState(true);
   const [editOpen, setEditOpen] = useState(false);
@@ -286,10 +291,23 @@ export function Profile() {
     return acc;
   }, {});
   const statusKeys = Object.keys(statusCounts);
-  const filteredEntries =
-    libraryFilter === 'all'
-      ? entries
-      : entries.filter((e) => e.status === libraryFilter);
+  const animeCount = entries.filter((e) => e.mediaType === 'anime').length;
+  const mangaCount = entries.filter((e) => e.mediaType !== 'anime').length;
+
+  const filteredEntries = entries
+    .filter((e) => {
+      if (mediaTypeFilter === 'anime' && e.mediaType !== 'anime') return false;
+      if (mediaTypeFilter === 'manga' && e.mediaType === 'anime') return false;
+      if (libraryFilter !== 'all' && e.status !== libraryFilter) return false;
+      return true;
+    })
+    .slice()
+    .sort((a, b) => {
+      if (sortBy === 'score') return (b.score || 0) - (a.score || 0);
+      if (sortBy === 'title') return a.title.localeCompare(b.title);
+      if (sortBy === 'progress') return (b.progress || 0) - (a.progress || 0);
+      return new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime();
+    });
 
   const allCharacters = favoriteDetails.flatMap((m) =>
     m.characters?.edges?.map((edge: any) => ({
@@ -304,27 +322,46 @@ export function Profile() {
     <div className="w-full max-w-[1140px] mx-auto space-y-6">
       {/* Banner */}
       <div
-        className="w-full h-40 sm:h-52 rounded-2xl overflow-hidden border border-[#F5F5F2]/10 relative"
+        className="w-full h-48 sm:h-64 md:h-72 rounded-2xl overflow-hidden border border-[#F5F5F2]/10 relative group"
         style={{
           background: profile.banner
             ? `url(${profile.banner}) center/cover no-repeat`
             : 'linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(19, 22, 31, 0.94) 55%, rgba(125, 211, 252, 0.12) 100%)',
         }}
       >
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0B0D12]/80 via-[#0B0D12]/15 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0B0D12]/85 via-[#0B0D12]/20 to-transparent" />
+        {isOwn && (
+          <button
+            onClick={() => setEditOpen(true)}
+            className="absolute top-3.5 right-3.5 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B0D12]/70 backdrop-blur-md border border-[#F5F5F2]/15 text-[#F5F5F2]/90 hover:text-[#38BDF8] hover:border-[#38BDF8]/40 text-xs font-semibold cursor-pointer transition-all opacity-90 sm:opacity-0 sm:group-hover:opacity-100"
+          >
+            <Camera size={13} />
+            Change Wallpaper
+          </button>
+        )}
       </div>
 
       {/* Profile Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-14 sm:-mt-16 px-4 sm:px-6 relative z-10">
-        <div className="flex items-end gap-4 sm:gap-5 min-w-0">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full shrink-0 border-4 border-[#0B0D12] bg-[#13161F] overflow-hidden flex items-center justify-center shadow-2xl">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-14 sm:-mt-20 px-4 sm:px-6 relative z-10">
+        <div className="flex items-end gap-4 sm:gap-6 min-w-0">
+          <div
+            onClick={() => isOwn && setEditOpen(true)}
+            className={`relative w-24 h-24 sm:w-32 sm:h-32 rounded-full shrink-0 border-4 border-[#0B0D12] bg-[#13161F] overflow-hidden flex items-center justify-center shadow-2xl group ${
+              isOwn ? 'cursor-pointer' : ''
+            }`}
+          >
             {profile.avatar ? (
               <img src={profile.avatar} alt={profile.username} className="w-full h-full object-cover" />
             ) : (
-              <UserIcon size={34} className="text-[#38BDF8]" />
+              <UserIcon size={40} className="text-[#38BDF8]" />
+            )}
+            {isOwn && (
+              <div className="absolute inset-0 bg-[#0B0D12]/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <Camera size={22} className="text-[#F5F5F2]" />
+              </div>
             )}
           </div>
-          <div className="pb-1 min-w-0">
+          <div className="pb-1.5 min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#F5F5F2] tracking-tight truncate m-0">
                 {profile.username}
@@ -469,7 +506,44 @@ export function Profile() {
         </div>
 
         {tab === 'library' && entries.length > 0 && (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            {/* Anime / Manga Type Filter */}
+            <div className="inline-flex items-center p-1 rounded-xl bg-[#13161F]/80 border border-[#F5F5F2]/10">
+              {([
+                { id: 'all', label: 'All', count: entries.length },
+                { id: 'anime', label: 'Anime', count: animeCount },
+                { id: 'manga', label: 'Manga', count: mangaCount },
+              ] as const).map((mt) => (
+                <button
+                  key={mt.id}
+                  onClick={() => setMediaTypeFilter(mt.id)}
+                  className={`px-2.5 py-1 rounded-lg border-none cursor-pointer text-xs font-semibold transition-colors ${
+                    mediaTypeFilter === mt.id
+                      ? 'bg-[#F5F5F2]/15 text-[#F5F5F2]'
+                      : 'bg-transparent text-[#F5F5F2]/55 hover:text-[#F5F5F2]'
+                  }`}
+                >
+                  {mt.label} ({mt.count})
+                </button>
+              ))}
+            </div>
+
+            {/* Sort Dropdown */}
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#13161F]/80 border border-[#F5F5F2]/10">
+              <ArrowUpDown size={13} className="text-[#38BDF8]" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value as 'recent' | 'score' | 'title' | 'progress')}
+                aria-label="Sort library"
+                className="bg-transparent border-none text-xs font-semibold text-[#F5F5F2] outline-none cursor-pointer pr-1"
+              >
+                <option value="recent" className="bg-[#13161F] text-[#F5F5F2]">Recently Updated</option>
+                <option value="score" className="bg-[#13161F] text-[#F5F5F2]">Highest Score</option>
+                <option value="title" className="bg-[#13161F] text-[#F5F5F2]">Title A–Z</option>
+                <option value="progress" className="bg-[#13161F] text-[#F5F5F2]">Most Progress</option>
+              </select>
+            </div>
+
             <div className="inline-flex items-center p-1 rounded-xl bg-[#13161F]/80 border border-[#F5F5F2]/10">
               <button
                 onClick={() => setLibraryView('grid')}
@@ -836,106 +910,62 @@ export function Profile() {
             <span style={{ fontSize: 12, color: C.muted, display: 'block', marginBottom: 6 }}>Live Preview</span>
             
             {/* Banner Preview */}
-            <div style={{
-              position: 'relative',
-              width: '100%',
-              aspectRatio: '4.8 / 1',
-              borderRadius: 12,
-              background: tempBanner ? `url(${tempBanner}) center/cover no-repeat` : `linear-gradient(135deg, ${C.accent}40, #06b6d440)`,
-              border: `1px solid ${C.border}`,
-              overflow: 'hidden',
-            }}>
-              {/* Overlay / Click to upload banner */}
-              <div
-                onClick={() => bannerInputRef.current?.click()}
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: 'rgba(0,0,0,0.4)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  opacity: 0,
-                  transition: 'opacity 0.2s',
-                  color: '#fff',
-                  fontSize: 11,
-                  fontWeight: 600,
-                  textShadow: '0 1px 3px rgba(0,0,0,0.8)',
-                  zIndex: 3
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.opacity = '0'; }}
-              >
-                📸 Change Banner
+            <div
+              className="relative w-full h-28 rounded-xl border border-[#F5F5F2]/15 overflow-hidden group cursor-pointer"
+              style={{
+                background: tempBanner
+                  ? `url(${tempBanner}) center/cover no-repeat`
+                  : 'linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(19, 22, 31, 0.94) 55%, rgba(125, 211, 252, 0.12) 100%)',
+              }}
+              onClick={() => bannerInputRef.current?.click()}
+            >
+              <div className="absolute inset-0 bg-[#0B0D12]/50 flex items-center justify-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity text-[#F5F5F2] text-xs font-semibold">
+                <Camera size={14} />
+                Change Wallpaper
               </div>
             </div>
 
             {/* Avatar & Info Preview Header */}
-            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', marginTop: -24, marginBottom: 12, paddingLeft: 16 }}>
+            <div className="flex gap-3 items-end -mt-8 mb-3 pl-4 relative z-10">
               {/* Avatar Preview */}
-              <div style={{
-                position: 'relative',
-                width: 54,
-                height: 54,
-                borderRadius: '50%',
-                background: tempAvatar ? undefined : `linear-gradient(135deg,${C.accent},#06b6d4)`,
-                border: `3px solid ${C.bg2}`,
-                overflow: 'hidden',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: 20,
-                cursor: 'pointer',
-                zIndex: 2,
-                flexShrink: 0
-              }}
+              <div
                 onClick={() => avatarInputRef.current?.click()}
+                className="relative w-16 h-16 rounded-full bg-[#13161F] border-[3px] border-[#0B0D12] overflow-hidden flex items-center justify-center cursor-pointer shrink-0 group shadow-lg"
               >
                 {tempAvatar ? (
-                  <img src={tempAvatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : '🦊'}
-                <div style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background: 'rgba(0,0,0,0.4)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  opacity: 0,
-                  transition: 'opacity 0.2s',
-                  fontSize: 10,
-                  color: '#fff'
-                }}
-                  onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.opacity = '0'; }}
-                >
-                  📸
+                  <img src={tempAvatar} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <UserIcon size={24} className="text-[#38BDF8]" />
+                )}
+                <div className="absolute inset-0 bg-[#0B0D12]/55 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity text-[#F5F5F2]">
+                  <Camera size={16} />
                 </div>
               </div>
               <div style={{ flex: 1, paddingBottom: 2, overflow: 'hidden' }}>
-                <span style={{ fontSize: 13, fontWeight: 800, color: C.text, display: 'block' }}>{profile.username}</span>
-                <span style={{ fontSize: 10, color: C.muted, display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                <span style={{ fontSize: 13, fontWeight: 800, color: '#F5F5F2', display: 'block' }}>{profile.username}</span>
+                <span style={{ fontSize: 11, color: 'rgba(245,245,242,0.6)', display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
                   {bio || 'No bio yet.'}
                 </span>
               </div>
             </div>
             
             {/* Quick action upload buttons */}
-            <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
+            <div className="flex gap-2.5 mt-2">
               <button
                 type="button"
                 onClick={() => avatarInputRef.current?.click()}
-                style={{ ...btnGhostStyle, flex: 1, padding: '6px 12px', fontSize: 11 }}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#13161F] border border-[#F5F5F2]/15 text-[#F5F5F2]/85 hover:border-[#38BDF8]/50 hover:text-[#38BDF8] text-xs font-semibold cursor-pointer transition-colors"
               >
-                📤 Upload Custom Avatar
+                <Upload size={13} />
+                Upload PFP
               </button>
               <button
                 type="button"
                 onClick={() => bannerInputRef.current?.click()}
-                style={{ ...btnGhostStyle, flex: 1, padding: '6px 12px', fontSize: 11 }}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#13161F] border border-[#F5F5F2]/15 text-[#F5F5F2]/85 hover:border-[#38BDF8]/50 hover:text-[#38BDF8] text-xs font-semibold cursor-pointer transition-colors"
               >
-                📤 Upload Custom Banner
+                <Upload size={13} />
+                Upload Wallpaper
               </button>
             </div>
           </div>
