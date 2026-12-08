@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
 import { fetchMediaDetail } from '@/api/anilist';
 import { searchMangaDex, getMangaChapters, getMangaDexReadUrl, getMangaDexTitleUrl } from '@/api/mangadex';
 import { addToLibrary, getLibrary, getReviews, createReview, updateEntry, deleteReview, getWatchParties, addWatchPartyItem } from '@/api/backend';
@@ -245,67 +246,101 @@ export default function MangaDetail() {
   const typeLabel = getMangaType(media).charAt(0).toUpperCase() + getMangaType(media).slice(1);
 
   return (
-    <div style={{ maxWidth: 1100 }}>
-      <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 20 : 28, marginBottom: 28, alignItems: isMobile ? 'center' : 'flex-start' }}>
-        <img src={media.coverImage.large} alt={title}
-          style={{ width: 180, height: 255, borderRadius: 14, objectFit: 'cover', flexShrink: 0,
-            border: `2px solid ${C.border}`, boxShadow: '0 8px 24px rgba(0,0,0,0.5)' }} />
+    <div className="w-full">
+      {/* Banner */}
+      <div className="relative rounded-2xl overflow-hidden h-[170px] md:h-[240px] mb-6 border border-[#F5F5F2]/10">
+        {media.bannerImage ? (
+          <img src={media.bannerImage} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-[#181C26] to-[#0B0D12]" />
+        )}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(to top, #0B0D12 0%, rgba(11,13,18,0.45) 55%, transparent 100%)',
+          }}
+        />
+      </div>
 
-        <div style={{ flex: 1, width: '100%', textAlign: isMobile ? 'center' : 'left' }}>
-          <div style={{ display: 'flex', gap: 8, marginBottom: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: isMobile ? 'center' : 'flex-start' }}>
-            <span style={{ padding: '3px 10px', background: `${C.success}20`, border: `1px solid ${C.success}40`,
-              borderRadius: 20, fontSize: 11, color: C.success }}>
+      {/* Main Info */}
+      <div
+        className={`flex ${isMobile ? 'flex-col items-center -mt-12 gap-4' : 'flex-row items-start -mt-20 gap-7'} mb-8 relative z-10`}
+      >
+        <img
+          src={media.coverImage.extraLarge || media.coverImage.large}
+          alt={title}
+          className="w-[140px] md:w-[168px] aspect-[2/3] rounded-2xl object-cover shrink-0 border border-[#F5F5F2]/15 shadow-2xl"
+        />
+
+        <div className={`flex-1 w-full ${isMobile ? 'pt-2 text-center' : 'pt-20 text-left'}`}>
+          <div
+            className={`flex gap-2 mb-3 flex-wrap items-center ${isMobile ? 'justify-center' : 'justify-start'}`}
+          >
+            <span className="px-3 py-1 bg-[#38BDF8]/15 border border-[#38BDF8]/35 rounded-full text-[11.5px] font-semibold text-[#38BDF8]">
               {typeLabel}
             </span>
             {media.genres?.slice(0, 4).map((g) => (
-              <span key={g} style={{ padding: '3px 10px', background: `${C.accent}15`, border: `1px solid ${C.accent}30`,
-                borderRadius: 20, fontSize: 11, color: C.accentLight }}>{g}</span>
+              <span
+                key={g}
+                className="px-3 py-1 bg-[#F5F5F2]/[0.06] border border-[#F5F5F2]/12 rounded-full text-[11.5px] font-medium text-[#F5F5F2]/80"
+              >
+                {g}
+              </span>
             ))}
           </div>
-          <h1 style={{ fontSize: isMobile ? 22 : 24, fontWeight: 800, color: C.text, margin: '0 0 6px' }}>{title}</h1>
-          {media.title.native && <p style={{ fontSize: 13, color: C.muted, margin: '0 0 14px' }}>{media.title.native}</p>}
 
-          <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginBottom: 18, justifyContent: isMobile ? 'center' : 'flex-start' }}>
+          <h1 className="text-[24px] md:text-[30px] font-bold text-[#F5F5F2] m-0 mb-1.5 leading-tight">
+            {title}
+          </h1>
+          {media.title.native && (
+            <p className="text-[13px] text-[#F5F5F2]/55 m-0 mb-4">{media.title.native}</p>
+          )}
+
+          <div
+            className={`flex gap-6 flex-wrap mb-5 ${isMobile ? 'justify-center' : 'justify-start'}`}
+          >
             {[
-              { label: 'Score',    val: `⭐ ${score_}` },
+              { label: 'Score', val: `★ ${score_}` },
               { label: 'Chapters', val: media.chapters ? String(media.chapters) : '—' },
-              { label: 'Volumes',  val: media.volumes  ? String(media.volumes)  : '—' },
-              { label: 'Status',   val: media.status || '—' },
-              { label: 'Year',     val: media.startDate?.year ? String(media.startDate.year) : '—' },
+              { label: 'Volumes', val: media.volumes ? String(media.volumes) : '—' },
+              { label: 'Status', val: media.status || '—' },
+              { label: 'Year', val: media.startDate?.year ? String(media.startDate.year) : '—' },
             ].map((s) => (
-              <div key={s.label} style={{ textAlign: isMobile ? 'center' : 'left' }}>
-                <p style={{ fontSize: 10, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 2px' }}>{s.label}</p>
-                <p style={{ fontSize: 14, fontWeight: 700, color: C.text, margin: 0 }}>{s.val}</p>
+              <div key={s.label}>
+                <p className="text-[10px] text-[#F5F5F2]/50 uppercase tracking-wider m-0 mb-0.5 font-semibold">
+                  {s.label}
+                </p>
+                <p className="text-[14px] font-bold text-[#F5F5F2] m-0">{s.val}</p>
               </div>
             ))}
           </div>
 
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: isMobile ? 'center' : 'flex-start' }}>
-            <button onClick={() => setModal(true)} style={btnPrimaryStyle}>
-              {entry ? `📋 ${STATUS_LABELS[entry.status]}` : '+ Add to Library'}
+          <div
+            className={`flex gap-2.5 flex-wrap ${isMobile ? 'justify-center' : 'justify-start'}`}
+          >
+            <button
+              onClick={() => setModal(true)}
+              className="px-5 py-2.5 rounded-full bg-[#F5F5F2] hover:bg-[#38BDF8] text-[#0B0D12] text-[13px] font-bold border-none cursor-pointer transition-colors duration-150"
+            >
+              {entry ? `✓ ${STATUS_LABELS[entry.status]}` : '+ Add to Library'}
             </button>
             {user && (
-              <button onClick={() => setPartyModal(true)} style={{ ...btnPrimaryStyle, background: 'rgba(255, 255, 255, 0.05)', border: `1px solid ${C.border}`, color: C.text }}>
-                📅 Add to Party
+              <button
+                onClick={() => setPartyModal(true)}
+                className="px-4 py-2.5 rounded-full bg-[#F5F5F2]/[0.07] hover:bg-[#F5F5F2]/14 border border-[#F5F5F2]/15 text-[#F5F5F2] text-[13px] font-semibold cursor-pointer transition-colors duration-150"
+              >
+                + Watch Party
               </button>
             )}
             {mdManga && (
-              <a href={getMangaDexTitleUrl(mdManga.id)} target="_blank" rel="noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  padding: '9px 16px',
-                  background: `${C.info}15`,
-                  border: `1px solid ${C.info}40`,
-                  borderRadius: 10,
-                  color: '#60a5fa',
-                  fontSize: 13,
-                  fontWeight: 600,
-                  textDecoration: 'none'
-                }}>
-                📖 Read on MangaDex
+              <a
+                href={getMangaDexTitleUrl(mdManga.id)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center px-4 py-2.5 rounded-full bg-[#13161F] hover:border-[#F5F5F2]/30 border border-[#F5F5F2]/12 text-[#F5F5F2]/85 hover:text-[#F5F5F2] text-[13px] font-medium no-underline transition-colors duration-150"
+              >
+                Read on MangaDex
               </a>
             )}
           </div>
@@ -313,21 +348,34 @@ export default function MangaDetail() {
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: 4, borderBottom: `1px solid ${C.border}`, marginBottom: 22 }}>
-        {(['overview', 'chapters', 'characters', 'reviews'] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)}
-            style={{ padding: '10px 18px', background: 'none', border: 'none', cursor: 'pointer',
-              fontFamily: 'inherit', fontSize: 13, fontWeight: 600, textTransform: 'capitalize',
-              color: tab === t ? C.accent : C.muted,
-              borderBottom: `2px solid ${tab === t ? C.accent : 'transparent'}`, marginBottom: -1 }}>
-            {t}
-          </button>
-        ))}
+      <div className="inline-flex flex-wrap gap-1 bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-full p-1 mb-6">
+        {(['overview', 'chapters', 'characters', 'reviews'] as const).map((t) => {
+          const active = tab === t;
+          return (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`relative px-4 py-1.5 rounded-full text-[13px] font-bold capitalize border-none bg-transparent cursor-pointer transition-colors duration-150 ${
+                active ? 'text-[#0B0D12]' : 'text-[#F5F5F2]/65 hover:text-[#F5F5F2]'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="manga-detail-tab"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-full bg-[#F5F5F2]"
+                />
+              )}
+              <span className="relative z-10">{t}</span>
+            </button>
+          );
+        })}
       </div>
 
       {tab === 'overview' && (
-        <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 18 }}>
-          <p style={{ fontSize: 13, color: C.muted, lineHeight: 1.7, margin: 0 }}>
+        <div className="bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-2xl p-5">
+          <h3 className="text-[14px] font-bold text-[#F5F5F2] m-0 mb-2.5">Synopsis</h3>
+          <p className="text-[13.5px] text-[#F5F5F2]/70 leading-relaxed m-0">
             {media.description?.replace(/<[^>]*>/g, '') || 'No description available.'}
           </p>
         </div>

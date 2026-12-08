@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { motion } from 'framer-motion';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { fetchMediaDetail } from '@/api/anilist';
 import { addToLibrary, getLibrary, getReviews, createReview, updateEntry, deleteReview, getWatchParties, addWatchPartyItem } from '@/api/backend';
 import { useAuth } from '@/context/AuthContext';
@@ -230,84 +232,111 @@ export default function AnimeDetail() {
   const score_ = media.averageScore ? (media.averageScore / 10).toFixed(1) : '—';
 
   return (
-    <div style={{ maxWidth: 1100 }}>
+    <div className="w-full">
       {/* Banner */}
-      <div style={{ position: 'relative', borderRadius: 18, overflow: 'hidden', height: isMobile ? 160 : 240, marginBottom: 24 }}>
-        {media.bannerImage
-          ? <img src={media.bannerImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          : <div style={{ width: '100%', height: '100%', background: `linear-gradient(135deg,${C.accent}40,${C.bg2})` }} />}
-        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(11,13,18,1) 0%, transparent 60%)' }} />
+      <div className="relative rounded-2xl overflow-hidden h-[180px] md:h-[260px] mb-6 border border-[#F5F5F2]/10">
+        {media.bannerImage ? (
+          <img src={media.bannerImage} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full bg-gradient-to-br from-[#181C26] to-[#0B0D12]" />
+        )}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(to top, #0B0D12 0%, rgba(11,13,18,0.45) 55%, transparent 100%)',
+          }}
+        />
       </div>
 
       {/* Main Info */}
-      <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 16 : 24, marginBottom: 28, marginTop: isMobile ? -50 : -80, position: 'relative', zIndex: 1, alignItems: isMobile ? 'center' : 'flex-start' }}>
-        <img src={media.coverImage.extraLarge || media.coverImage.large} alt={title}
-          style={{ width: isMobile ? 140 : 160, height: isMobile ? 200 : 225, borderRadius: 14, objectFit: 'cover', flexShrink: 0,
-            border: `3px solid ${C.border}`, boxShadow: '0 8px 24px rgba(0,0,0,0.6)' }} />
+      <div
+        className={`flex ${isMobile ? 'flex-col items-center -mt-12 gap-4' : 'flex-row items-start -mt-20 gap-7'} mb-8 relative z-10`}
+      >
+        <img
+          src={media.coverImage.extraLarge || media.coverImage.large}
+          alt={title}
+          className="w-[140px] md:w-[168px] aspect-[2/3] rounded-2xl object-cover shrink-0 border border-[#F5F5F2]/15 shadow-2xl"
+        />
 
-        <div style={{ flex: 1, paddingTop: isMobile ? 10 : 80, width: '100%', textAlign: isMobile ? 'center' : 'left' }}>
-          <h1 style={{ fontSize: isMobile ? 22 : 24, fontWeight: 800, color: C.text, margin: '0 0 6px' }}>{title}</h1>
-          {media.title.native && <p style={{ fontSize: 13, color: C.muted, margin: '0 0 12px' }}>{media.title.native}</p>}
+        <div className={`flex-1 w-full ${isMobile ? 'pt-2 text-center' : 'pt-20 text-left'}`}>
+          <h1 className="text-[24px] md:text-[30px] font-bold text-[#F5F5F2] m-0 mb-1.5 leading-tight">
+            {title}
+          </h1>
+          {media.title.native && (
+            <p className="text-[13px] text-[#F5F5F2]/55 m-0 mb-3.5">{media.title.native}</p>
+          )}
 
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 14, justifyContent: isMobile ? 'center' : 'flex-start' }}>
+          <div
+            className={`flex gap-2 flex-wrap mb-4 ${isMobile ? 'justify-center' : 'justify-start'}`}
+          >
             {media.genres?.slice(0, 5).map((g) => (
-              <span key={g} style={{ padding: '3px 10px', background: `${C.accent}20`, border: `1px solid ${C.accent}40`,
-                borderRadius: 20, fontSize: 11, color: C.accentLight, cursor: 'pointer' }}
-                onClick={() => navigate(`/search?type=ANIME&genre=${g}`)}>
+              <span
+                key={g}
+                onClick={() => navigate(`/search?type=ANIME&genre=${g}`)}
+                className="px-3 py-1 bg-[#F5F5F2]/[0.06] hover:bg-[#F5F5F2]/12 border border-[#F5F5F2]/12 rounded-full text-[11.5px] font-medium text-[#F5F5F2]/80 cursor-pointer transition-colors duration-150"
+              >
                 {g}
               </span>
             ))}
           </div>
 
           {/* Stats row */}
-          <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', marginBottom: 16, justifyContent: isMobile ? 'center' : 'flex-start' }}>
+          <div
+            className={`flex gap-6 flex-wrap mb-5 ${isMobile ? 'justify-center' : 'justify-start'}`}
+          >
             {[
-              { label: 'Score',    val: `⭐ ${score_}` },
+              { label: 'Score', val: `★ ${score_}` },
               { label: 'Episodes', val: media.episodes ? String(media.episodes) : '—' },
-              { label: 'Status',   val: media.status || '—' },
-              { label: 'Studio',   val: media.studios?.nodes[0]?.name || '—' },
-              { label: 'Year',     val: media.startDate?.year ? String(media.startDate.year) : '—' },
+              { label: 'Status', val: media.status || '—' },
+              { label: 'Studio', val: media.studios?.nodes[0]?.name || '—' },
+              { label: 'Year', val: media.startDate?.year ? String(media.startDate.year) : '—' },
             ].map((s) => (
-              <div key={s.label} style={{ textAlign: isMobile ? 'center' : 'left' }}>
-                <p style={{ fontSize: 10, color: C.muted, textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 2px' }}>{s.label}</p>
-                <p style={{ fontSize: 14, fontWeight: 700, color: C.text, margin: 0 }}>{s.val}</p>
+              <div key={s.label}>
+                <p className="text-[10px] text-[#F5F5F2]/50 uppercase tracking-wider m-0 mb-0.5 font-semibold">
+                  {s.label}
+                </p>
+                <p className="text-[14px] font-bold text-[#F5F5F2] m-0">{s.val}</p>
               </div>
             ))}
           </div>
 
           {/* Action buttons */}
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: isMobile ? 'center' : 'flex-start' }}>
-            <button onClick={() => setModal(true)} style={btnPrimaryStyle}>
-              {entry ? `📋 ${STATUS_LABELS[entry.status]}` : '+ Add to Library'}
+          <div
+            className={`flex gap-2.5 flex-wrap ${isMobile ? 'justify-center' : 'justify-start'}`}
+          >
+            <button
+              onClick={() => setModal(true)}
+              className="px-5 py-2.5 rounded-full bg-[#F5F5F2] hover:bg-[#38BDF8] text-[#0B0D12] text-[13px] font-bold border-none cursor-pointer transition-colors duration-150"
+            >
+              {entry ? `✓ ${STATUS_LABELS[entry.status]}` : '+ Add to Library'}
             </button>
             {user && (
-              <button onClick={() => setPartyModal(true)} style={{ ...btnPrimaryStyle, background: 'rgba(255, 255, 255, 0.05)', border: `1px solid ${C.border}`, color: C.text }}>
-                📅 Add to Party
+              <button
+                onClick={() => setPartyModal(true)}
+                className="px-4 py-2.5 rounded-full bg-[#F5F5F2]/[0.07] hover:bg-[#F5F5F2]/14 border border-[#F5F5F2]/15 text-[#F5F5F2] text-[13px] font-semibold cursor-pointer transition-colors duration-150"
+              >
+                + Watch Party
               </button>
             )}
             {media.trailer?.site === 'youtube' && (
-              <a href={`https://youtube.com/watch?v=${media.trailer.id}`} target="_blank" rel="noreferrer"
-                style={{ ...btnPrimaryStyle, background: '#EF4444', textDecoration: 'none' }}>
+              <a
+                href={`https://youtube.com/watch?v=${media.trailer.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#F5F5F2]/[0.07] hover:bg-[#F5F5F2]/14 border border-[#F5F5F2]/15 text-[#F5F5F2] text-[13px] font-semibold no-underline transition-colors duration-150"
+              >
                 ▶ Trailer
               </a>
             )}
-            {/* Watch links */}
             {Object.entries(STREAM_LINKS).map(([name, url]) => (
-              <a key={name} href={`${url}${encodeURIComponent(title)}`} target="_blank" rel="noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  padding: '9px 16px',
-                  background: `${C.success}15`,
-                  border: `1px solid ${C.success}40`,
-                  borderRadius: 10,
-                  color: C.success,
-                  fontSize: 13,
-                  fontWeight: 600,
-                  textDecoration: 'none'
-                }}>
+              <a
+                key={name}
+                href={`${url}${encodeURIComponent(title)}`}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center px-4 py-2.5 rounded-full bg-[#13161F] hover:border-[#F5F5F2]/30 border border-[#F5F5F2]/12 text-[#F5F5F2]/85 hover:text-[#F5F5F2] text-[13px] font-medium no-underline transition-colors duration-150"
+              >
                 Watch on {name}
               </a>
             ))}
@@ -316,26 +345,37 @@ export default function AnimeDetail() {
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: 4, borderBottom: `1px solid ${C.border}`, marginBottom: 22 }}>
-        {(['overview', 'characters', 'staff', 'reviews'] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)}
-            style={{ padding: '10px 18px', background: 'none', border: 'none', cursor: 'pointer',
-              fontFamily: 'inherit', fontSize: 13, fontWeight: 600, textTransform: 'capitalize',
-              color: tab === t ? C.accent : C.muted,
-              borderBottom: `2px solid ${tab === t ? C.accent : 'transparent'}`,
-              marginBottom: -1 }}>
-            {t}
-          </button>
-        ))}
+      <div className="inline-flex flex-wrap gap-1 bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-full p-1 mb-6">
+        {(['overview', 'characters', 'staff', 'reviews'] as const).map((t) => {
+          const active = tab === t;
+          return (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`relative px-4 py-1.5 rounded-full text-[13px] font-bold capitalize border-none bg-transparent cursor-pointer transition-colors duration-150 ${
+                active ? 'text-[#0B0D12]' : 'text-[#F5F5F2]/65 hover:text-[#F5F5F2]'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="anime-detail-tab"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute inset-0 rounded-full bg-[#F5F5F2]"
+                />
+              )}
+              <span className="relative z-10">{t}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab: Overview */}
       {tab === 'overview' && (
         <div>
           {media.description && (
-            <div style={{ background: C.card, border: `1px solid ${C.border}`, borderRadius: 14, padding: 18, marginBottom: 20 }}>
-              <h3 style={{ fontSize: 14, fontWeight: 700, color: C.text, margin: '0 0 10px' }}>Synopsis</h3>
-              <p style={{ fontSize: 13, color: C.muted, lineHeight: 1.7, margin: 0 }}>
+            <div className="bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-2xl p-5 mb-7">
+              <h3 className="text-[14px] font-bold text-[#F5F5F2] m-0 mb-2.5">Synopsis</h3>
+              <p className="text-[13.5px] text-[#F5F5F2]/70 leading-relaxed m-0">
                 {media.description.replace(/<[^>]*>/g, '')}
               </p>
             </div>
@@ -343,16 +383,7 @@ export default function AnimeDetail() {
 
           {/* Recommendations */}
           {(media.recommendations?.nodes?.length ?? 0) > 0 && (
-            <div>
-              <h3 style={{ fontSize: 15, fontWeight: 700, color: C.text, margin: '0 0 12px' }}>You Might Also Like</h3>
-              <div style={{ display: 'flex', gap: 12, overflowX: 'auto', paddingBottom: 20, marginBottom: -12, scrollbarWidth: 'thin' }}>
-                {media.recommendations!.nodes.map((n) =>
-                  n.mediaRecommendation
-                    ? <AnimeCard key={n.mediaRecommendation.id} media={n.mediaRecommendation} w={130} h={185} />
-                    : null
-                )}
-              </div>
-            </div>
+            <RecommendationsRow nodes={media.recommendations!.nodes} />
           )}
         </div>
       )}
@@ -709,6 +740,87 @@ export default function AnimeDetail() {
     </div>
   );
 }
+
+function RecommendationsRow({
+  nodes,
+}: {
+  nodes: { mediaRecommendation: AniListMedia }[];
+}) {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [isHovered, setIsHovered] = useState(false);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+
+  const updateScrollState = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+  };
+
+  const handleScrollBy = (delta: number) => {
+    trackRef.current?.scrollBy({ left: delta, behavior: 'smooth' });
+  };
+
+  return (
+    <div
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      className="relative"
+    >
+      <h3 className="text-[16px] font-bold text-[#F5F5F2] m-0 mb-3.5">
+        You Might Also Like
+      </h3>
+
+      <div className="relative">
+        <div
+          ref={trackRef}
+          onScroll={updateScrollState}
+          className="flex gap-4 overflow-x-auto no-scrollbar pb-2 scroll-smooth"
+        >
+          {nodes.map((n) =>
+            n.mediaRecommendation ? (
+              <AnimeCard
+                key={n.mediaRecommendation.id}
+                media={n.mediaRecommendation}
+                w={150}
+              />
+            ) : null,
+          )}
+        </div>
+
+        {/* Left-Edge Back Arrow */}
+        <motion.button
+          type="button"
+          aria-label="Scroll recommendations left"
+          initial={false}
+          animate={{ opacity: isHovered && canScrollLeft ? 1 : 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          onClick={() => handleScrollBy(-680)}
+          className={`absolute left-0 top-0 bottom-8 w-[72px] flex items-center justify-start pl-3 border-none cursor-pointer bg-gradient-to-r from-[#0B0D12]/85 via-[#0B0D12]/40 to-transparent ${
+            isHovered && canScrollLeft ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          <ChevronLeft size={28} strokeWidth={2.2} className="text-[#F5F5F2]" />
+        </motion.button>
+
+        {/* Right-Edge Forward Arrow */}
+        <motion.button
+          type="button"
+          aria-label="Scroll recommendations right"
+          initial={false}
+          animate={{ opacity: isHovered ? 1 : 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
+          onClick={() => handleScrollBy(680)}
+          className={`absolute right-0 top-0 bottom-8 w-[80px] flex items-center justify-end pr-3 border-none cursor-pointer bg-gradient-to-l from-[#0B0D12]/85 via-[#0B0D12]/40 to-transparent ${
+            isHovered ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+        >
+          <ChevronRight size={28} strokeWidth={2.2} className="text-[#F5F5F2]" />
+        </motion.button>
+      </div>
+    </div>
+  );
+}
+
 
 
 
