@@ -11,14 +11,11 @@ import {
   Pencil,
   Trash2,
   Star,
-  BookMarked,
-  MessageSquare,
   Heart,
   Compass,
   User as UserIcon,
   LayoutGrid,
   List as ListIcon,
-  Sparkles,
   Camera,
   ArrowUpDown,
   Upload,
@@ -366,8 +363,7 @@ export function Profile() {
               <h1 className="text-2xl sm:text-3xl font-extrabold text-[#F5F5F2] tracking-tight truncate m-0">
                 {profile.username}
               </h1>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#38BDF8]/15 border border-[#38BDF8]/30 text-[#7DD3FC] text-[11px] font-bold">
-                <Sparkles size={11} />
+              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#38BDF8]/15 border border-[#38BDF8]/30 text-[#7DD3FC] text-[11px] font-bold">
                 Lv. {profile.level}
               </span>
             </div>
@@ -379,9 +375,9 @@ export function Profile() {
         {isOwn && (
           <button
             onClick={() => setEditOpen(true)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#F5F5F2] text-[#0B0D12] hover:bg-[#38BDF8] font-bold text-xs sm:text-sm cursor-pointer transition-colors border-none shrink-0 self-start sm:self-end"
+            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#13161F]/80 backdrop-blur-md border border-[#F5F5F2]/15 text-[#F5F5F2]/80 hover:text-[#38BDF8] hover:border-[#38BDF8]/40 font-medium text-xs cursor-pointer transition-colors shrink-0 self-start sm:self-end"
           >
-            <Pencil size={14} />
+            <Pencil size={12} />
             Edit Profile
           </button>
         )}
@@ -392,51 +388,36 @@ export function Profile() {
         <div className="flex items-center flex-wrap gap-6 sm:gap-8">
           <button
             onClick={() => setTab('library')}
-            className="bg-transparent border-none p-0 cursor-pointer flex items-center gap-3 text-left group"
+            className="bg-transparent border-none p-0 cursor-pointer text-left group"
           >
-            <div className="w-9 h-9 rounded-xl bg-[#38BDF8]/15 text-[#38BDF8] flex items-center justify-center shrink-0">
-              <BookMarked size={17} />
-            </div>
-            <div>
-              <p className="text-lg font-extrabold text-[#F5F5F2] group-hover:text-[#38BDF8] transition-colors m-0 leading-tight">
-                {trackedCount}
-              </p>
-              <p className="text-[11px] font-medium text-[#F5F5F2]/55 m-0">Titles Tracked</p>
-            </div>
+            <p className="text-lg font-extrabold text-[#F5F5F2] group-hover:text-[#38BDF8] transition-colors m-0 leading-tight">
+              {trackedCount}
+            </p>
+            <p className="text-[11px] font-medium text-[#F5F5F2]/55 m-0">Titles Tracked</p>
           </button>
 
           <div className="h-7 w-px bg-[#F5F5F2]/10 hidden sm:block" />
 
           <button
             onClick={() => setTab('reviews')}
-            className="bg-transparent border-none p-0 cursor-pointer flex items-center gap-3 text-left group"
+            className="bg-transparent border-none p-0 cursor-pointer text-left group"
           >
-            <div className="w-9 h-9 rounded-xl bg-[#10B981]/15 text-[#10B981] flex items-center justify-center shrink-0">
-              <MessageSquare size={17} />
-            </div>
-            <div>
-              <p className="text-lg font-extrabold text-[#F5F5F2] group-hover:text-[#10B981] transition-colors m-0 leading-tight">
-                {reviewsCount}
-              </p>
-              <p className="text-[11px] font-medium text-[#F5F5F2]/55 m-0">Reviews</p>
-            </div>
+            <p className="text-lg font-extrabold text-[#F5F5F2] group-hover:text-[#10B981] transition-colors m-0 leading-tight">
+              {reviewsCount}
+            </p>
+            <p className="text-[11px] font-medium text-[#F5F5F2]/55 m-0">Reviews</p>
           </button>
 
           <div className="h-7 w-px bg-[#F5F5F2]/10 hidden sm:block" />
 
           <button
             onClick={() => setTab('favorites')}
-            className="bg-transparent border-none p-0 cursor-pointer flex items-center gap-3 text-left group"
+            className="bg-transparent border-none p-0 cursor-pointer text-left group"
           >
-            <div className="w-9 h-9 rounded-xl bg-[#EC4899]/15 text-[#EC4899] flex items-center justify-center shrink-0">
-              <Heart size={17} />
-            </div>
-            <div>
-              <p className="text-lg font-extrabold text-[#F5F5F2] group-hover:text-[#EC4899] transition-colors m-0 leading-tight">
-                {favoritesCount}
-              </p>
-              <p className="text-[11px] font-medium text-[#F5F5F2]/55 m-0">Favorites</p>
-            </div>
+            <p className="text-lg font-extrabold text-[#F5F5F2] group-hover:text-[#EC4899] transition-colors m-0 leading-tight">
+              {favoritesCount}
+            </p>
+            <p className="text-[11px] font-medium text-[#F5F5F2]/55 m-0">Favorites</p>
           </button>
         </div>
 
@@ -804,20 +785,22 @@ export function Profile() {
                 })}
 
                 {isOwn && (
-                  <div className="ml-auto flex gap-1.5">
+                  <div className="ml-auto flex items-center gap-1">
                     <button
                       onClick={() => openEditModal(r)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#F5F5F2]/5 border border-[#F5F5F2]/10 text-[#7DD3FC] hover:bg-[#F5F5F2]/10 text-xs font-semibold cursor-pointer transition-colors"
+                      title="Edit review"
+                      aria-label="Edit review"
+                      className="p-1.5 rounded-lg bg-transparent border-none text-[#F5F5F2]/40 hover:text-[#38BDF8] hover:bg-[#F5F5F2]/5 cursor-pointer transition-colors flex items-center justify-center"
                     >
-                      <Pencil size={12} />
-                      Edit
+                      <Pencil size={14} />
                     </button>
                     <button
                       onClick={() => handleDeleteReview(r._id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/30 text-[#EF4444] hover:bg-[#EF4444]/20 text-xs font-semibold cursor-pointer transition-colors"
+                      title="Delete review"
+                      aria-label="Delete review"
+                      className="p-1.5 rounded-lg bg-transparent border-none text-[#F5F5F2]/40 hover:text-[#EF4444] hover:bg-[#EF4444]/10 cursor-pointer transition-colors flex items-center justify-center"
                     >
-                      <Trash2 size={12} />
-                      Delete
+                      <Trash2 size={14} />
                     </button>
                   </div>
                 )}
