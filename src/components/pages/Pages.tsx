@@ -3,16 +3,27 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Profile Page
 // ─────────────────────────────────────────────────────────────────────────────
-import { useEffect, useState, FormEvent } from 'react';
+import { useEffect, useState, useRef, FormEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
+import {
+  Pencil,
+  Trash2,
+  Star,
+  BookMarked,
+  MessageSquare,
+  Heart,
+  Award,
+  Compass,
+  User as UserIcon,
+} from 'lucide-react';
 import { getPublicProfile, getUserLibrary, getReviews, updateProfile, uploadImage } from '@/api/backend';
 import { fetchMediaDetail } from '@/api/anilist';
 import { useAuth } from '@/context/AuthContext';
 import { ConfirmDeleteModal, StatusBadge, Modal, Spinner } from '@/components/ui';
 import { C, inputStyle, btnPrimaryStyle, btnGhostStyle } from '@/constants/colors';
 import type { User, MediaEntry, Review } from '@/types';
-import { useRef } from 'react';
 export function Profile() {
   const { username } = useParams() as { username: string };
   const { user: me, refreshUser } = useAuth();
@@ -246,8 +257,20 @@ export function Profile() {
     }
   };
 
-  if (loading) return <div style={{ display: 'flex', justifyContent: 'center', padding: 80 }}><Spinner size={44} /></div>;
-  if (!profile) return <p style={{ color: C.muted, padding: 40 }}>User not found.</p>;
+  if (loading) {
+    return (
+      <div className="flex justify-center items-center py-24">
+        <Spinner size={44} />
+      </div>
+    );
+  }
+  if (!profile) {
+    return (
+      <div className="w-full py-16 text-center bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-2xl">
+        <p className="text-sm text-[#F5F5F2]/65 m-0">User not found.</p>
+      </div>
+    );
+  }
 
   const favorites = entries.filter((e) => e.isFavorite);
 
@@ -261,95 +284,165 @@ export function Profile() {
   const uniqueCharacters = Array.from(new Map(allCharacters.map(c => [c.name, c])).values()).slice(0, 24);
 
   return (
-    <div style={{ maxWidth: 960, margin: '0 auto', width: '100%' }}>
+    <div className="w-full max-w-[1100px] mx-auto space-y-6">
       {/* Banner */}
-      <div style={{
-        width: '100%',
-        aspectRatio: '4.8 / 1',
-        borderRadius: 18,
-        marginBottom: 0,
-        overflow: 'hidden',
-        background: profile.banner ? `url(${profile.banner}) center/cover no-repeat` : `linear-gradient(135deg, ${C.accent}40, #06b6d440)`,
-        border: `1px solid ${C.border}`
-      }} />
+      <div
+        className="w-full h-36 sm:h-48 md:h-52 rounded-2xl overflow-hidden border border-[#F5F5F2]/10 relative"
+        style={{
+          background: profile.banner
+            ? `url(${profile.banner}) center/cover no-repeat`
+            : 'linear-gradient(135deg, rgba(56, 189, 248, 0.18) 0%, rgba(19, 22, 31, 0.94) 55%, rgba(125, 211, 252, 0.12) 100%)',
+        }}
+      >
+        {profile.banner && (
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0B0D12]/60 via-transparent to-transparent" />
+        )}
+      </div>
 
       {/* Profile header */}
-      <div style={{ display: 'flex', gap: 20, alignItems: 'flex-end', marginTop: -40, marginBottom: 24, paddingLeft: 24 }}>
-        <div style={{
-          width: 90, height: 90, borderRadius: '50%', flexShrink: 0,
-          background: profile.avatar ? undefined : `linear-gradient(135deg,${C.accent},#06b6d4)`,
-          border: `4px solid ${C.bg}`, overflow: 'hidden',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 36
-        }}>
-          {profile.avatar ? <img src={profile.avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : '🦊'}
-        </div>
-        <div style={{ flex: 1, paddingBottom: 4 }}>
-          <h1 style={{ fontSize: 22, fontWeight: 800, color: C.text, margin: '0 0 4px' }}>{profile.username}</h1>
-          <p style={{ fontSize: 13, color: C.muted, margin: 0 }}>{profile.bio || 'No bio yet.'}</p>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 -mt-12 sm:-mt-14 px-4 sm:px-6 relative z-10">
+        <div className="flex items-end gap-4 sm:gap-5 min-w-0">
+          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full shrink-0 border-4 border-[#0B0D12] bg-[#13161F] overflow-hidden flex items-center justify-center shadow-xl">
+            {profile.avatar ? (
+              <img src={profile.avatar} alt={profile.username} className="w-full h-full object-cover" />
+            ) : (
+              <UserIcon size={34} className="text-[#38BDF8]" />
+            )}
+          </div>
+          <div className="pb-1 min-w-0">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#F5F5F2] tracking-tight truncate m-0">
+              {profile.username}
+            </h1>
+            <p className="text-sm text-[#F5F5F2]/65 mt-1 mb-0 line-clamp-2">
+              {profile.bio || 'No bio yet.'}
+            </p>
+          </div>
         </div>
         {isOwn && (
-          <button onClick={() => setEditOpen(true)}
-            style={{ ...btnPrimaryStyle, padding: '8px 16px', fontSize: 12 }}>
-            ✏️ Edit Profile
+          <button
+            onClick={() => setEditOpen(true)}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-[#F5F5F2] text-[#0B0D12] hover:bg-[#38BDF8] font-bold text-xs sm:text-sm cursor-pointer transition-colors border-none shrink-0 self-start sm:self-end"
+          >
+            <Pencil size={14} />
+            Edit Profile
           </button>
         )}
       </div>
 
       {/* Stat chips */}
-      <div style={{ display: 'flex', gap: 12, marginBottom: 24, flexWrap: 'wrap' }}>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
         {[
-          { label: 'Titles Tracked', val: stats_?.entriesCount || entries.length },
-          { label: 'Reviews', val: stats_?.reviewsCount || reviews.length },
-          { label: 'Favorites', val: stats_?.favoritesCount || favorites.length },
-          { label: 'Level', val: profile.level },
+          {
+            label: 'Titles Tracked',
+            val: stats_?.entriesCount || entries.length,
+            color: '#38BDF8',
+            icon: <BookMarked size={18} />,
+          },
+          {
+            label: 'Reviews',
+            val: stats_?.reviewsCount || reviews.length,
+            color: '#10B981',
+            icon: <MessageSquare size={18} />,
+          },
+          {
+            label: 'Favorites',
+            val: stats_?.favoritesCount || favorites.length,
+            color: '#EC4899',
+            icon: <Heart size={18} />,
+          },
+          {
+            label: 'Level',
+            val: profile.level,
+            color: '#F59E0B',
+            icon: <Award size={18} />,
+          },
         ].map((s) => (
-          <div key={s.label} style={{
-            background: C.card, border: `1px solid ${C.border}`, borderRadius: 12,
-            padding: '10px 18px', textAlign: 'center'
-          }}>
-            <p style={{ fontSize: 20, fontWeight: 800, color: C.accent, margin: 0 }}>{s.val}</p>
-            <p style={{ fontSize: 11, color: C.muted, margin: '2px 0 0' }}>{s.label}</p>
+          <div
+            key={s.label}
+            className="bg-[#13161F]/80 backdrop-blur-md border border-[#F5F5F2]/10 rounded-2xl p-4 flex items-center gap-3.5"
+          >
+            <div
+              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+              style={{ backgroundColor: `${s.color}1A`, color: s.color }}
+            >
+              {s.icon}
+            </div>
+            <div className="min-w-0">
+              <p className="text-xl font-extrabold tracking-tight m-0" style={{ color: s.color }}>
+                {s.val}
+              </p>
+              <p className="text-xs font-medium text-[#F5F5F2]/60 m-0 truncate">{s.label}</p>
+            </div>
           </div>
         ))}
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'flex', gap: 4, borderBottom: `1px solid ${C.border}`, marginBottom: 20 }}>
-        {(['library', 'reviews', 'favorites'] as const).map((t) => (
-          <button key={t} onClick={() => setTab(t)}
-            style={{
-              padding: '9px 18px', background: 'none', border: 'none', cursor: 'pointer',
-              fontFamily: 'inherit', fontSize: 13, fontWeight: 600, textTransform: 'capitalize',
-              color: tab === t ? C.accent : C.muted,
-              borderBottom: `2px solid ${tab === t ? C.accent : 'transparent'}`, marginBottom: -1
-            }}>
-            {t}
-          </button>
-        ))}
+      <div className="flex items-center gap-1 border-b border-[#F5F5F2]/10">
+        {(['library', 'reviews', 'favorites'] as const).map((t) => {
+          const active = tab === t;
+          return (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={`px-4 py-2.5 bg-transparent border-none cursor-pointer text-sm font-semibold capitalize transition-colors -mb-px border-b-2 ${
+                active
+                  ? 'text-[#38BDF8] border-b-[#38BDF8]'
+                  : 'text-[#F5F5F2]/60 hover:text-[#F5F5F2] border-b-transparent'
+              }`}
+            >
+              {t}
+            </button>
+          );
+        })}
       </div>
 
       {tab === 'library' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="flex flex-col gap-2.5">
           {entries.slice(0, 20).map((e) => (
-            <div key={e._id} onClick={() => navigate(`/${e.mediaType === 'anime' ? 'anime' : 'manga'}/${e.mediaId}`)}
-              style={{
-                background: C.card, border: `1px solid ${C.border}`, borderRadius: 11,
-                padding: 12, display: 'flex', gap: 12, alignItems: 'center', cursor: 'pointer'
-              }}>
-              <img src={e.coverImage} alt={e.title} style={{ width: 42, height: 58, borderRadius: 7, objectFit: 'cover', flexShrink: 0 }} />
-              <div style={{ flex: 1 }}>
-                <p style={{ fontSize: 13, fontWeight: 600, color: C.text, margin: '0 0 4px' }}>{e.title}</p>
+            <div
+              key={e._id}
+              onClick={() => navigate(`/${e.mediaType === 'anime' ? 'anime' : 'manga'}/${e.mediaId}`)}
+              className="bg-[#13161F]/80 border border-[#F5F5F2]/10 hover:border-[#38BDF8]/40 rounded-xl p-3 flex items-center gap-3.5 cursor-pointer transition-colors"
+            >
+              <img
+                src={e.coverImage}
+                alt={e.title}
+                className="w-11 h-[60px] rounded-lg object-cover shrink-0"
+              />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-[#F5F5F2] truncate m-0 mb-1.5">
+                  {e.title}
+                </p>
                 <StatusBadge status={e.status} />
               </div>
-              {e.score > 0 && <span style={{ fontSize: 13, color: C.warning }}>⭐ {e.score}</span>}
+              {e.score > 0 && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-[#F59E0B] shrink-0">
+                  <Star size={13} className="fill-[#F59E0B]" />
+                  {e.score}
+                </span>
+              )}
             </div>
           ))}
-          {entries.length === 0 && <p style={{ color: C.muted }}>No entries yet.</p>}
+          {entries.length === 0 && (
+            <div className="bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-2xl py-12 px-4 text-center">
+              <p className="text-sm text-[#F5F5F2]/60 m-0 mb-3">No entries yet.</p>
+              {isOwn && (
+                <Link
+                  href="/search"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#38BDF8]/15 border border-[#38BDF8]/30 text-[#38BDF8] text-xs font-semibold hover:bg-[#38BDF8]/25 transition-colors"
+                >
+                  <Compass size={14} />
+                  Discover Titles
+                </Link>
+              )}
+            </div>
+          )}
         </div>
       )}
 
       {tab === 'reviews' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, position: 'relative' }}>
+        <div className="flex flex-col gap-3 relative">
           <style>{`
             @keyframes floatUpProfile {
               0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
@@ -357,95 +450,76 @@ export function Profile() {
             }
           `}</style>
           {reviews.map((r) => (
-            <div key={r._id} style={{ position: 'relative', background: C.card, border: `1px solid ${C.border}`, borderRadius: 16, padding: 18 }}>
+            <div
+              key={r._id}
+              className="relative bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-2xl p-5"
+            >
               {/* Floating emojis inside this review */}
               {floatingEmojis.filter((fe) => fe.reviewId === r._id).map((fe) => (
-                <span key={fe.id} style={{
-                  position: 'absolute', left: fe.x, top: fe.y,
-                  fontSize: 24, pointerEvents: 'none',
-                  animation: 'floatUpProfile 0.8s forwards ease-out', zIndex: 10
-                }}>{fe.char}</span>
+                <span
+                  key={fe.id}
+                  style={{
+                    position: 'absolute',
+                    left: fe.x,
+                    top: fe.y,
+                    fontSize: 24,
+                    pointerEvents: 'none',
+                    animation: 'floatUpProfile 0.8s forwards ease-out',
+                    zIndex: 10,
+                  }}
+                >
+                  {fe.char}
+                </span>
               ))}
 
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8, alignItems: 'center' }}>
-                  <span style={{ fontSize: 14, fontWeight: 700, color: C.text }}>{r.mediaTitle}</span>
-                  <span style={{ fontSize: 13, color: C.warning, fontWeight: 700 }}>⭐ {r.rating}/10</span>
+                <div className="flex justify-between items-center gap-2 mb-2">
+                  <span className="text-sm font-bold text-[#F5F5F2]">{r.mediaTitle}</span>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#F59E0B] shrink-0">
+                    <Star size={13} className="fill-[#F59E0B]" />
+                    {r.rating}/10
+                  </span>
                 </div>
-                <h4 style={{ fontSize: 13, fontWeight: 700, color: C.accentLight, margin: '0 0 6px' }}>{r.title}</h4>
-                <p style={{ fontSize: 12, color: C.muted, lineHeight: 1.6, margin: '0 0 16px' }}>{r.body.slice(0, 200)}…</p>
+                <h4 className="text-sm font-bold text-[#7DD3FC] m-0 mb-1.5">{r.title}</h4>
+                <p className="text-xs sm:text-sm text-[#F5F5F2]/65 leading-relaxed m-0 mb-4">
+                  {r.body.slice(0, 200)}…
+                </p>
 
-                <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginTop: 14 }}>
+                <div className="flex gap-2.5 items-center flex-wrap mt-3">
                   {/* Reddit-style Vote Pill */}
                   {(() => {
                     const isUp = me && r.upvotes?.includes(me._id);
                     const isDown = me && r.downvotes?.includes(me._id);
                     return (
                       <div
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          height: 30,
-                          background: isUp ? 'rgba(255, 69, 0, 0.08)' : (isDown ? 'rgba(90, 115, 243, 0.08)' : 'rgba(255,255,255,0.03)'),
-                          border: `1px solid ${isUp ? '#FF4500' : (isDown ? '#5A73F3' : C.border)}`,
-                          borderRadius: 20,
-                          padding: '0 8px',
-                          gap: 6,
-                          boxSizing: 'border-box',
-                          transition: 'all 0.15s'
-                        }}
-                        onMouseEnter={(e) => {
-                          if (!isUp && !isDown) {
-                            e.currentTarget.style.borderColor = C.accent;
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
-                          }
-                        }}
-                        onMouseLeave={(e) => {
-                          if (!isUp && !isDown) {
-                            e.currentTarget.style.borderColor = C.border;
-                            e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
-                          }
-                        }}
+                        className={`flex items-center h-8 rounded-full px-2.5 gap-1.5 border transition-colors ${
+                          isUp
+                            ? 'bg-[#FF4500]/10 border-[#FF4500]/60'
+                            : isDown
+                            ? 'bg-[#5A73F3]/10 border-[#5A73F3]/60'
+                            : 'bg-[#F5F5F2]/[0.03] border-[#F5F5F2]/10 hover:border-[#38BDF8]/40'
+                        }`}
                       >
                         <button
                           onClick={() => handleVote(r._id, 'up')}
-                          style={{
-                            background: 'none', border: 'none', color: isUp ? '#FF4500' : C.muted,
-                            fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            padding: '2px 4px', transition: 'all 0.15s', outline: 'none'
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.transform = 'scale(1.2)';
-                            if (!isUp) e.currentTarget.style.color = '#FF4500';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.transform = 'scale(1)';
-                            if (!isUp) e.currentTarget.style.color = C.muted;
-                          }}
+                          className={`bg-transparent border-none text-xs cursor-pointer px-1 transition-transform hover:scale-125 ${
+                            isUp ? 'text-[#FF4500]' : 'text-[#F5F5F2]/60 hover:text-[#FF4500]'
+                          }`}
                         >
                           ▲
                         </button>
-                        <span style={{
-                          fontSize: 12, fontWeight: 800, minWidth: 16, textAlign: 'center',
-                          color: isUp ? '#FF4500' : (isDown ? '#5A73F3' : C.text)
-                        }}>
+                        <span
+                          className={`text-xs font-extrabold min-w-[16px] text-center ${
+                            isUp ? 'text-[#FF4500]' : isDown ? 'text-[#5A73F3]' : 'text-[#F5F5F2]'
+                          }`}
+                        >
                           {r.score ?? 0}
                         </span>
                         <button
                           onClick={() => handleVote(r._id, 'down')}
-                          style={{
-                            background: 'none', border: 'none', color: isDown ? '#5A73F3' : C.muted,
-                            fontSize: 14, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            padding: '2px 4px', transition: 'all 0.15s', outline: 'none'
-                          }}
-                          onMouseEnter={(e) => {
-                            e.currentTarget.style.transform = 'scale(1.2)';
-                            if (!isDown) e.currentTarget.style.color = '#5A73F3';
-                          }}
-                          onMouseLeave={(e) => {
-                            e.currentTarget.style.transform = 'scale(1)';
-                            if (!isDown) e.currentTarget.style.color = C.muted;
-                          }}
+                          className={`bg-transparent border-none text-xs cursor-pointer px-1 transition-transform hover:scale-125 ${
+                            isDown ? 'text-[#5A73F3]' : 'text-[#F5F5F2]/60 hover:text-[#5A73F3]'
+                          }`}
                         >
                           ▼
                         </button>
@@ -462,50 +536,38 @@ export function Profile() {
                     const count = list?.length || 0;
                     const hasReacted = me && list?.includes(me._id);
                     return (
-                      <button key={type}
+                      <button
+                        key={type}
                         onClick={(e) => {
                           spawnEmoji(emoji, r._id, e);
                           handleReact(r._id, type as 'heart' | 'fire' | 'zany');
                         }}
-                        style={{
-                          height: 30,
-                          padding: '0 12px', background: hasReacted ? `${C.accent}20` : 'rgba(255,255,255,0.03)',
-                          border: `1px solid ${hasReacted ? C.accent : C.border}`,
-                          borderRadius: 20, color: hasReacted ? C.accentLight : C.text, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit',
-                          display: 'flex', alignItems: 'center', gap: 6, boxSizing: 'border-box', transition: 'all 0.15s'
-                        }}
-                        onMouseEnter={(ev) => {
-                          if (!hasReacted) {
-                            ev.currentTarget.style.background = `${C.accent}15`;
-                            ev.currentTarget.style.borderColor = C.accent;
-                          }
-                        }}
-                        onMouseLeave={(ev) => {
-                          if (!hasReacted) {
-                            ev.currentTarget.style.background = 'rgba(255,255,255,0.03)';
-                            ev.currentTarget.style.borderColor = C.border;
-                          }
-                        }}>
+                        className={`h-8 px-3 rounded-full text-xs cursor-pointer flex items-center gap-1.5 border transition-colors ${
+                          hasReacted
+                            ? 'bg-[#38BDF8]/15 border-[#38BDF8]/50 text-[#7DD3FC]'
+                            : 'bg-[#F5F5F2]/[0.03] border-[#F5F5F2]/10 text-[#F5F5F2]/80 hover:border-[#38BDF8]/40 hover:bg-[#38BDF8]/10'
+                        }`}
+                      >
                         {emoji} {count}
                       </button>
                     );
                   })}
 
                   {isOwn && (
-                    <div style={{ marginLeft: 'auto', display: 'flex', gap: 6 }}>
-                      <button onClick={() => openEditModal(r)}
-                        style={{
-                          padding: '4px 12px', background: 'rgba(255, 255, 255, 0.05)', border: `1px solid ${C.border}`,
-                          borderRadius: 7, color: C.accentLight, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit'
-                        }}>
-                        ✏️ Edit
+                    <div className="ml-auto flex gap-2">
+                      <button
+                        onClick={() => openEditModal(r)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#F5F5F2]/5 border border-[#F5F5F2]/10 text-[#7DD3FC] hover:bg-[#F5F5F2]/10 text-xs font-semibold cursor-pointer transition-colors"
+                      >
+                        <Pencil size={12} />
+                        Edit
                       </button>
-                      <button onClick={() => handleDeleteReview(r._id)}
-                        style={{
-                          padding: '4px 12px', background: `${C.danger}15`, border: `1px solid ${C.danger}40`,
-                          borderRadius: 7, color: C.danger, fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', fontWeight: 600
-                        }}>
-                        🗑️ Delete
+                      <button
+                        onClick={() => handleDeleteReview(r._id)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/30 text-[#EF4444] hover:bg-[#EF4444]/20 text-xs font-semibold cursor-pointer transition-colors"
+                      >
+                        <Trash2 size={12} />
+                        Delete
                       </button>
                     </div>
                   )}
@@ -513,25 +575,43 @@ export function Profile() {
               </div>
             </div>
           ))}
-          {reviews.length === 0 && <p style={{ color: C.muted }}>No reviews yet.</p>}
+          {reviews.length === 0 && (
+            <div className="bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-2xl py-12 px-4 text-center">
+              <p className="text-sm text-[#F5F5F2]/60 m-0">No reviews yet.</p>
+            </div>
+          )}
         </div>
       )}
 
       {tab === 'favorites' && (
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-          {favorites.map((e) => (
-            <div key={e._id} onClick={() => navigate(`/${e.mediaType === 'anime' ? 'anime' : 'manga'}/${e.mediaId}`)}
-              style={{ cursor: 'pointer', width: 120 }}>
-              <img src={e.coverImage} alt={e.title}
-                style={{ width: 120, height: 170, borderRadius: 10, objectFit: 'cover' }} />
-              <p style={{
-                fontSize: 11, color: C.text, margin: '6px 0 0',
-                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'
-              }}>{e.title}</p>
+        <>
+          {favorites.length > 0 ? (
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3.5">
+              {favorites.map((e) => (
+                <div
+                  key={e._id}
+                  onClick={() => navigate(`/${e.mediaType === 'anime' ? 'anime' : 'manga'}/${e.mediaId}`)}
+                  className="cursor-pointer group"
+                >
+                  <div className="aspect-[2/3] rounded-xl overflow-hidden border border-[#F5F5F2]/10 bg-[#13161F]">
+                    <img
+                      src={e.coverImage}
+                      alt={e.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                  <p className="text-xs font-medium text-[#F5F5F2]/90 mt-2 mb-0 truncate">
+                    {e.title}
+                  </p>
+                </div>
+              ))}
             </div>
-          ))}
-          {favorites.length === 0 && <p style={{ color: C.muted }}>No favorites yet.</p>}
-        </div>
+          ) : (
+            <div className="bg-[#13161F]/80 border border-[#F5F5F2]/10 rounded-2xl py-12 px-4 text-center">
+              <p className="text-sm text-[#F5F5F2]/60 m-0">No favorites yet.</p>
+            </div>
+          )}
+        </>
       )}
 
       <Modal open={editOpen} onClose={() => setEditOpen(false)} title="Edit Profile">
