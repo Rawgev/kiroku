@@ -507,29 +507,41 @@ export function Profile() {
 
         {tab === 'library' && entries.length > 0 && (
           <div className="flex items-center gap-2.5 flex-wrap">
-            {/* Anime / Manga Type Filter */}
-            <div className="inline-flex items-center p-1 rounded-xl bg-[#13161F]/80 border border-[#F5F5F2]/10">
-              {([
-                { id: 'all', label: 'All', count: entries.length },
-                { id: 'anime', label: 'Anime', count: animeCount },
-                { id: 'manga', label: 'Manga', count: mangaCount },
-              ] as const).map((mt) => (
-                <button
-                  key={mt.id}
-                  onClick={() => setMediaTypeFilter(mt.id)}
-                  className={`px-2.5 py-1 rounded-lg border-none cursor-pointer text-xs font-semibold transition-colors ${
-                    mediaTypeFilter === mt.id
-                      ? 'bg-[#F5F5F2]/15 text-[#F5F5F2]'
-                      : 'bg-transparent text-[#F5F5F2]/55 hover:text-[#F5F5F2]'
-                  }`}
-                >
-                  {mt.label} ({mt.count})
-                </button>
-              ))}
+            {/* Anime / Manga Type Dropdown */}
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#13161F]/80 border border-[#F5F5F2]/10">
+              <select
+                value={mediaTypeFilter}
+                onChange={(e) => setMediaTypeFilter(e.target.value as 'all' | 'anime' | 'manga')}
+                aria-label="Filter by media type"
+                className="bg-transparent border-none text-xs font-semibold text-[#F5F5F2] outline-none cursor-pointer pr-1"
+              >
+                <option value="all" className="bg-[#13161F] text-[#F5F5F2]">All Media ({entries.length})</option>
+                <option value="anime" className="bg-[#13161F] text-[#F5F5F2]">Anime ({animeCount})</option>
+                <option value="manga" className="bg-[#13161F] text-[#F5F5F2]">Manga ({mangaCount})</option>
+              </select>
             </div>
 
+            {/* Status Dropdown */}
+            {statusKeys.length > 1 && (
+              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#13161F]/80 border border-[#F5F5F2]/10">
+                <select
+                  value={libraryFilter}
+                  onChange={(e) => setLibraryFilter(e.target.value)}
+                  aria-label="Filter by status"
+                  className="bg-transparent border-none text-xs font-semibold text-[#F5F5F2] outline-none cursor-pointer pr-1 capitalize"
+                >
+                  <option value="all" className="bg-[#13161F] text-[#F5F5F2]">All Status ({entries.length})</option>
+                  {statusKeys.map((status) => (
+                    <option key={status} value={status} className="bg-[#13161F] text-[#F5F5F2] capitalize">
+                      {status.replace(/_/g, ' ')} ({statusCounts[status]})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             {/* Sort Dropdown */}
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#13161F]/80 border border-[#F5F5F2]/10">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#13161F]/80 border border-[#F5F5F2]/10">
               <ArrowUpDown size={13} className="text-[#38BDF8]" />
               <select
                 value={sortBy}
@@ -574,35 +586,6 @@ export function Profile() {
 
       {tab === 'library' && (
         <div className="space-y-4">
-          {/* Status filter pills */}
-          {entries.length > 0 && statusKeys.length > 1 && (
-            <div className="flex items-center gap-2 flex-wrap">
-              <button
-                onClick={() => setLibraryFilter('all')}
-                className={`px-3 py-1 rounded-full text-xs font-semibold cursor-pointer border transition-colors ${
-                  libraryFilter === 'all'
-                    ? 'bg-[#F5F5F2] text-[#0B0D12] border-[#F5F5F2]'
-                    : 'bg-[#13161F]/80 text-[#F5F5F2]/65 border-[#F5F5F2]/10 hover:border-[#F5F5F2]/25'
-                }`}
-              >
-                All ({entries.length})
-              </button>
-              {statusKeys.map((status) => (
-                <button
-                  key={status}
-                  onClick={() => setLibraryFilter(status)}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold capitalize cursor-pointer border transition-colors ${
-                    libraryFilter === status
-                      ? 'bg-[#F5F5F2] text-[#0B0D12] border-[#F5F5F2]'
-                      : 'bg-[#13161F]/80 text-[#F5F5F2]/65 border-[#F5F5F2]/10 hover:border-[#F5F5F2]/25'
-                  }`}
-                >
-                  {status.replace(/_/g, ' ')} ({statusCounts[status]})
-                </button>
-              ))}
-            </div>
-          )}
-
           {filteredEntries.length > 0 ? (
             libraryView === 'grid' ? (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
