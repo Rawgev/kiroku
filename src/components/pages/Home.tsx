@@ -93,7 +93,7 @@ export default function Home() {
         </div>
 
         {/* Hero Two-Column Content */}
-        <div className="relative z-10 w-full max-w-[1440px] mx-auto pl-[24px] md:pl-[80px] pr-0 pt-[96px] pb-[56px] grid grid-cols-1 lg:grid-cols-[minmax(0,500px)_minmax(0,1fr)] items-center gap-y-10 lg:gap-x-[72px]">
+        <div className="relative z-10 w-full max-w-[1440px] mx-auto pl-[24px] md:pl-[80px] pr-0 pt-[108px] lg:pt-[96px] pb-[56px] grid grid-cols-1 lg:grid-cols-[minmax(0,500px)_minmax(0,1fr)] items-center gap-y-10 lg:gap-x-[72px]">
           {/* Left Column: Spotlight Details */}
           <div className="flex flex-col items-start pr-6 lg:pr-0">
             {current && (
@@ -140,9 +140,10 @@ export default function Home() {
             </button>
           </div>
 
-          {/* Right Column: 3 Horizontal Cards + Chevrons */}
-          <div className="flex flex-col items-start min-w-0 overflow-hidden w-full">
-            <div className="flex items-center gap-4 md:gap-6 overflow-x-auto no-scrollbar pr-6 lg:pr-0 w-full">
+          {/* Right Column: Desktop 3-Card Row / Mobile Animated Coverflow */}
+          <div className="flex flex-col items-center lg:items-start min-w-0 overflow-hidden w-full pr-6 lg:pr-0">
+            {/* Desktop (lg+) 3-Card Row */}
+            <div className="hidden lg:flex items-center gap-6 w-full">
               <SpotlightPosterCard
                 media={card1}
                 variant="primary"
@@ -170,8 +171,18 @@ export default function Home() {
               />
             </div>
 
-            {/* Left / Right Chevrons aligned below first card */}
-            <div className="w-full pr-6 md:pr-[80px] mt-7 flex items-center justify-between">
+            {/* Mobile (< lg) Animated Coverflow Carousel */}
+            <MobileSpotlightCarousel
+              items={items}
+              activeIndex={activeIndex}
+              onPrev={handlePrev}
+              onNext={handleNext}
+              onSelectIndex={(idx) => setActiveIndex(idx)}
+              onOpenMedia={goToMedia}
+            />
+
+            {/* Left / Right Chevrons */}
+            <div className="w-full lg:pr-[80px] mt-7 flex items-center justify-center lg:justify-start">
               <div className="flex items-center gap-3">
                 <button
                   onClick={handlePrev}
@@ -465,3 +476,109 @@ function SpotlightPosterCard({
     </div>
   );
 }
+
+function MobileSpotlightCarousel({
+  items,
+  activeIndex,
+  onPrev,
+  onNext,
+  onSelectIndex,
+  onOpenMedia,
+}: {
+  items: AniListMedia[];
+  activeIndex: number;
+  onPrev: () => void;
+  onNext: () => void;
+  onSelectIndex: (idx: number) => void;
+  onOpenMedia: (m: AniListMedia) => void;
+}) {
+  if (items.length === 0) {
+    return (
+      <div className="flex lg:hidden items-center justify-center w-full h-[330px]">
+        <div className="w-[216px] h-[320px] rounded-[16px] bg-[#161922] animate-pulse" />
+      </div>
+    );
+  }
+
+  const len = items.length;
+  const slots = [-1, 0, 1].map((offset) => {
+    const idx = (activeIndex + offset + len) % len;
+    return { offset, idx, media: items[idx] };
+  });
+
+  return (
+    <motion.div
+      className="relative flex lg:hidden items-center justify-center w-full h-[335px] touch-pan-y select-none overflow-hidden"
+      drag="x"
+      dragConstraints={{ left: 0, right: 0 }}
+      dragElastic={0.18}
+      onDragEnd={(_e, info) => {
+        if (info.offset.x < -40 || info.velocity.x < -300) {
+          onNext();
+        } else if (info.offset.x > 40 || info.velocity.x > 300) {
+          onPrev();
+        }
+      }}
+    >
+      {slots.map(({ offset, idx, media }) => {
+        const isCenter = offset === 0;
+        const poster = media.coverImage?.extraLarge || media.coverImage?.large;
+        const title = media.title.english || media.title.romaji;
+        const meta = [media.format, media.episodes ? `${media.episodes} Eps` : null]
+          .filter(Boolean)
+          .join(' • ');
+        const score = media.averageScore ? (media.averageScore / 10).toFixed(1) : null;
+
+        return (
+          <motion.div
+            key={media.id}
+            initial={false}
+            animate={{
+              x: offset * 172,
+              scale: isCenter ? 1 : 0.82,
+              opacity: isCenter ? 1 : 0.6,
+            }}
+            transition={{ type: 'spring', stiffness: 320, damping: 28 }}
+            style={{ zIndex: isCenter ? 20 : 10 }}
+            onClick={() => {
+              if (isCenter) onOpenMedia(media);
+              else onSelectIndex(idx);
+            }}
+            className="absolute w-[216px] h-[320px] rounded-[16px] bg-[#161922] overflow-hidden shadow-2xl cursor-pointer border border-[#F5F5F2]/12"
+          >
+            {poster && (
+              <img
+                src={poster}
+                alt={title}
+                draggable={false}
+                className="w-full h-full object-cover block"
+              />
+            )}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  'linear-gradient(180deg, rgba(11, 13, 18, 0.12) 0%, rgba(11, 13, 18, 0) 40%, rgba(11, 13, 18, 0.88) 100%)',
+              }}
+            />
+            <div className="absolute top-3.5 left-3.5 text-[#F5F5F2] opacity-90">
+              <Bookmark size={16} strokeWidth={2} />
+            </div>
+            <div className="absolute left-4 right-4 bottom-4">
+              {meta && (
+                <p className="text-[11px] font-medium text-[#F5F5F2]/72 mt-0 mb-1">{meta}</p>
+              )}
+              <p className="text-[14.5px] font-bold text-[#F5F5F2] m-0 truncate">{title}</p>
+              {score && (
+                <p className="text-[12px] font-semibold text-[#F5F5F2] mt-1 mb-0 flex items-center gap-1.5">
+                  <span className="text-[#F59E0B]">★</span> {score}
+                </p>
+              )}
+            </div>
+          </motion.div>
+        );
+      })}
+    </motion.div>
+  );
+}
+
