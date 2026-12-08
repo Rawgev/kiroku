@@ -16,6 +16,7 @@ import {
   ChevronDown,
   LogOut,
   Settings,
+  ArrowUpRight,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
@@ -30,13 +31,13 @@ const NAV = [
 ];
 
 const LIBRARY = [
-  { dot: '#38BDF8', label: 'Watching', path: '/library?status=watching' },
-  { dot: '#10B981', label: 'Completed', path: '/library?status=completed' },
-  { dot: '#F59E0B', label: 'On Hold', path: '/library?status=on_hold' },
-  { dot: '#EF4444', label: 'Dropped', path: '/library?status=dropped' },
-  { dot: '#6B7280', label: 'Plan to Watch', path: '/library?status=plan_to_watch' },
-  { dot: '#7DD3FC', label: 'Reading', path: '/library?status=reading' },
-  { dot: '#6B7280', label: 'Plan to Read', path: '/library?status=plan_to_read' },
+  { label: 'Watching', path: '/library?status=watching' },
+  { label: 'Completed', path: '/library?status=completed' },
+  { label: 'On Hold', path: '/library?status=on_hold' },
+  { label: 'Dropped', path: '/library?status=dropped' },
+  { label: 'Plan to Watch', path: '/library?status=plan_to_watch' },
+  { label: 'Reading', path: '/library?status=reading' },
+  { label: 'Plan to Read', path: '/library?status=plan_to_read' },
 ];
 
 interface SidebarProps {
@@ -61,13 +62,15 @@ export default function Sidebar({ setSidebarOpen }: SidebarProps) {
     ? [...NAV, { Icon: Shield, label: 'Admin Panel', path: '/admin' }]
     : NAV;
 
+  const xpPercent = user ? Math.min(100, Math.max(8, (user.xp || 0) % 100)) : 0;
+
   return (
     <motion.aside
-      initial={{ x: -280, opacity: 0.6 }}
+      initial={{ x: -290, opacity: 0.6 }}
       animate={{ x: 0, opacity: 1 }}
-      exit={{ x: -280, opacity: 0 }}
+      exit={{ x: -290, opacity: 0 }}
       transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-      className="fixed top-0 bottom-0 left-0 w-[264px] z-[999] bg-[#0B0D12]/90 backdrop-blur-xl border-r border-[#F5F5F2]/12 flex flex-col overflow-y-auto shadow-2xl"
+      className="fixed top-0 bottom-0 left-0 w-[280px] z-[999] bg-[#0B0D12]/85 backdrop-blur-2xl border-r border-[#F5F5F2]/12 flex flex-col overflow-y-auto shadow-[0_24px_80px_rgba(0,0,0,0.75)]"
     >
       {/* Header */}
       <div className="px-5 pt-6 pb-4 flex items-center justify-between border-b border-[#F5F5F2]/10">
@@ -80,14 +83,14 @@ export default function Sidebar({ setSidebarOpen }: SidebarProps) {
         <button
           onClick={() => setSidebarOpen(false)}
           aria-label="Close menu"
-          className="w-8 h-8 rounded-full bg-[#F5F5F2]/8 hover:bg-[#F5F5F2]/15 border border-[#F5F5F2]/12 text-[#F5F5F2] flex items-center justify-center cursor-pointer transition-colors"
+          className="w-8 h-8 rounded-full bg-[#F5F5F2]/8 hover:bg-[#F5F5F2]/15 border border-[#F5F5F2]/12 text-[#F5F5F2] flex items-center justify-center cursor-pointer transition-colors duration-150"
         >
-          <X size={16} strokeWidth={2} />
+          <X size={15} strokeWidth={2} />
         </button>
       </div>
 
       {/* Main Navigation */}
-      <nav className="px-3 pt-4 flex flex-col gap-0.5">
+      <nav className="px-3.5 pt-4 flex flex-col gap-0.5">
         {items.map((item) => {
           const isAnime = item.path === '/anime';
           const isManga = item.path === '/manga';
@@ -100,10 +103,10 @@ export default function Sidebar({ setSidebarOpen }: SidebarProps) {
               ? pathname.startsWith('/anime') || (pathname === '/search' && current.includes('type=ANIME'))
               : isManga
                 ? pathname.startsWith('/manga') ||
-                  (pathname === '/search' &&
-                    (current.includes('type=MANGA') ||
-                      current.includes('type=MANHWA') ||
-                      current.includes('type=MANHUA')))
+                (pathname === '/search' &&
+                  (current.includes('type=MANGA') ||
+                    current.includes('type=MANHWA') ||
+                    current.includes('type=MANHUA')))
                 : isDiscover
                   ? pathname === '/search' && !current.includes('type=')
                   : pathname.startsWith(item.path);
@@ -112,17 +115,18 @@ export default function Sidebar({ setSidebarOpen }: SidebarProps) {
 
           return (
             <div key={item.label} className="flex flex-col">
-              <div
+              <motion.div
+                whileHover={{ x: 2 }}
+                transition={{ duration: 0.14 }}
                 onClick={() => navigate(item.path)}
-                className={`flex items-center justify-between px-3 py-2.5 rounded-xl cursor-pointer transition-colors ${
-                  active
-                    ? 'bg-[#F5F5F2]/12 text-[#F5F5F2]'
-                    : 'text-[#F5F5F2]/70 hover:bg-[#F5F5F2]/6 hover:text-[#F5F5F2]'
-                }`}
+                className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl cursor-pointer transition-colors duration-150 ${active
+                  ? 'bg-[#F5F5F2]/12 text-[#F5F5F2] border border-[#F5F5F2]/12'
+                  : 'text-[#F5F5F2]/68 hover:bg-[#F5F5F2]/[0.06] hover:text-[#F5F5F2] border border-transparent'
+                  }`}
               >
                 <div className="flex items-center gap-3">
-                  <Icon size={17} strokeWidth={2} />
-                  <span className={`text-[14px] ${active ? 'font-bold' : 'font-medium'}`}>
+                  <Icon size={16} strokeWidth={2} className={active ? 'text-[#38BDF8]' : ''} />
+                  <span className={`text-[13.5px] ${active ? 'font-bold' : 'font-medium'}`}>
                     {item.label}
                   </span>
                 </div>
@@ -133,7 +137,7 @@ export default function Sidebar({ setSidebarOpen }: SidebarProps) {
                       e.stopPropagation();
                       setMangaExpanded(!mangaExpanded);
                     }}
-                    className="bg-transparent border-none p-1 text-[#F5F5F2]/60 hover:text-[#F5F5F2] cursor-pointer"
+                    className="bg-transparent border-none p-1 text-[#F5F5F2]/55 hover:text-[#F5F5F2] cursor-pointer"
                   >
                     <ChevronDown
                       size={14}
@@ -141,25 +145,24 @@ export default function Sidebar({ setSidebarOpen }: SidebarProps) {
                     />
                   </button>
                 )}
-              </div>
+              </motion.div>
 
               {isManga && mangaExpanded && (
                 <div className="pl-9 pr-2 py-1 flex flex-col gap-0.5">
                   {[
-                    { label: 'All Manga', path: '/search?type=MANGA' },
-                    { label: 'Manhwa', path: '/search?type=MANHWA' },
-                    { label: 'Manhua', path: '/search?type=MANHUA' },
+                    { label: 'All Manga', path: '/manga?type=MANGA' },
+                    { label: 'Manhwa', path: '/manga?type=MANHWA' },
+                    { label: 'Manhua', path: '/manga?type=MANHUA' },
                   ].map((sub) => {
                     const subActive = current.includes(sub.path);
                     return (
                       <button
                         key={sub.label}
                         onClick={() => navigate(sub.path)}
-                        className={`text-left px-3 py-1.5 rounded-lg text-[12.5px] bg-transparent border-none cursor-pointer transition-colors ${
-                          subActive
-                            ? 'text-[#38BDF8] font-bold bg-[#38BDF8]/10'
-                            : 'text-[#F5F5F2]/60 hover:text-[#F5F5F2] font-medium'
-                        }`}
+                        className={`text-left px-3 py-1.5 rounded-lg text-[12.5px] border-none cursor-pointer transition-colors duration-150 ${subActive
+                          ? 'text-[#38BDF8] font-bold bg-[#38BDF8]/10'
+                          : 'bg-transparent text-[#F5F5F2]/60 hover:text-[#F5F5F2] font-medium'
+                          }`}
                       >
                         {sub.label}
                       </button>
@@ -172,30 +175,38 @@ export default function Sidebar({ setSidebarOpen }: SidebarProps) {
         })}
       </nav>
 
-      {/* Library */}
-      <div className="px-3 pt-5">
-        <p className="text-[11px] font-bold text-[#F5F5F2]/45 uppercase tracking-wider px-3 mb-2">
-          My Library
-        </p>
-        <div className="flex flex-col gap-0.5">
+      {/* My Library Section */}
+      <div className="px-3.5 pt-5">
+        <div className="flex items-center justify-between px-1.5 mb-2.5">
+          <span className="text-[10.5px] font-bold text-[#F5F5F2]/45 uppercase tracking-widest">
+            My Library
+          </span>
+          <button
+            onClick={() => navigate('/library')}
+            className="inline-flex items-center gap-0.5 bg-transparent border-none p-0 text-[11px] font-semibold text-[#38BDF8] hover:text-[#7DD3FC] cursor-pointer transition-colors duration-150"
+          >
+            <span>All</span>
+            <ArrowUpRight size={12} />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1.5">
           {LIBRARY.map((item) => {
             const active = current === item.path;
             return (
-              <button
+              <motion.button
                 key={item.label}
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.14 }}
                 onClick={() => navigate(item.path)}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-xl border-none cursor-pointer text-left transition-colors ${
-                  active
-                    ? 'bg-[#F5F5F2]/12 text-[#F5F5F2] font-semibold'
-                    : 'bg-transparent text-[#F5F5F2]/65 hover:bg-[#F5F5F2]/6 hover:text-[#F5F5F2]'
-                }`}
+                className={`flex items-center justify-center px-3 py-2 rounded-xl border cursor-pointer text-center transition-colors duration-150 ${active
+                  ? 'bg-[#F5F5F2]/14 border-[#F5F5F2]/25 text-[#F5F5F2] font-bold'
+                  : 'bg-[#F5F5F2]/[0.04] hover:bg-[#F5F5F2]/[0.09] border-[#F5F5F2]/8 text-[#F5F5F2]/75 hover:text-[#F5F5F2] font-medium'
+                  }`}
               >
-                <span
-                  className="w-2 h-2 rounded-full shrink-0"
-                  style={{ background: item.dot }}
-                />
-                <span className="text-[13px]">{item.label}</span>
-              </button>
+                <span className="text-[12px] truncate">{item.label}</span>
+              </motion.button>
             );
           })}
         </div>
@@ -203,12 +214,12 @@ export default function Sidebar({ setSidebarOpen }: SidebarProps) {
 
       <div className="flex-1" />
 
-      {/* Bottom Profile Card */}
-      <div className="p-3.5 border-t border-[#F5F5F2]/10 mt-4">
+      {/* Bottom Account Card */}
+      <div className="p-3.5 mt-5 border-t border-[#F5F5F2]/10">
         {user ? (
-          <div className="p-3 rounded-2xl bg-[#13161F] border border-[#F5F5F2]/12">
+          <div className="p-3.5 rounded-2xl bg-[#F5F5F2]/[0.06] backdrop-blur-md border border-[#F5F5F2]/12">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-full shrink-0 bg-[#181C26] border border-[#F5F5F2]/15 flex items-center justify-center overflow-hidden text-sm font-bold text-[#F5F5F2]">
+              <div className="w-10 h-10 rounded-full shrink-0 bg-[#13161F] ring-2 ring-[#38BDF8]/40 flex items-center justify-center overflow-hidden text-sm font-bold text-[#F5F5F2]">
                 {user.avatar ? (
                   <img src={user.avatar} alt="" className="w-full h-full object-cover" />
                 ) : (
@@ -216,22 +227,38 @@ export default function Sidebar({ setSidebarOpen }: SidebarProps) {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-bold text-[#F5F5F2] m-0 truncate">{user.username}</p>
-                <p className="text-[11px] text-[#38BDF8] m-0 font-medium">Level {user.level}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[13.5px] font-bold text-[#F5F5F2] m-0 truncate">
+                    {user.username}
+                  </p>
+                  <span className="shrink-0 px-2 py-0.5 rounded-full bg-[#38BDF8]/15 border border-[#38BDF8]/30 text-[#38BDF8] text-[10px] font-bold">
+                    Lv.{user.level}
+                  </span>
+                </div>
+                {/* Subtle XP Bar */}
+                <div className="mt-1.5 w-full h-1 rounded-full bg-[#F5F5F2]/10 overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#38BDF8]"
+                    style={{ width: `${xpPercent}%` }}
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 mt-3">
-              <button
+            <div className="flex items-center gap-2 mt-3.5">
+              <motion.button
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.98 }}
+                transition={{ duration: 0.14 }}
                 onClick={() => navigate(`/user/${user.username}`)}
-                className="flex-1 py-1.5 px-2.5 rounded-lg bg-[#F5F5F2]/10 hover:bg-[#F5F5F2]/16 border border-[#F5F5F2]/12 text-[#F5F5F2] text-[12px] font-semibold cursor-pointer transition-colors"
+                className="flex-1 py-2 px-3 rounded-full bg-[#F5F5F2] hover:bg-[#38BDF8] border-none text-[#0B0D12] text-[12px] font-bold cursor-pointer transition-colors duration-150"
               >
-                Profile
-              </button>
+                View Profile
+              </motion.button>
               <button
                 onClick={() => navigate('/settings')}
                 aria-label="Settings"
-                className="p-1.5 rounded-lg bg-[#F5F5F2]/8 hover:bg-[#F5F5F2]/15 border border-[#F5F5F2]/12 text-[#F5F5F2]/80 cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#F5F5F2]/8 hover:bg-[#F5F5F2]/16 border border-[#F5F5F2]/12 text-[#F5F5F2]/85 flex items-center justify-center cursor-pointer transition-colors duration-150"
               >
                 <Settings size={14} />
               </button>
@@ -241,19 +268,27 @@ export default function Sidebar({ setSidebarOpen }: SidebarProps) {
                   setSidebarOpen(false);
                 }}
                 aria-label="Log out"
-                className="p-1.5 rounded-lg bg-[#EF4444]/12 hover:bg-[#EF4444]/22 border border-[#EF4444]/25 text-[#EF4444] cursor-pointer"
+                className="w-8 h-8 rounded-full bg-[#EF4444]/12 hover:bg-[#EF4444]/25 border border-[#EF4444]/25 text-[#EF4444] flex items-center justify-center cursor-pointer transition-colors duration-150"
               >
                 <LogOut size={14} />
               </button>
             </div>
           </div>
         ) : (
-          <button
-            onClick={() => navigate('/login')}
-            className="w-full py-2.5 rounded-full bg-[#F5F5F2] text-[#0B0D12] text-[13.5px] font-bold border-none cursor-pointer hover:opacity-90 transition-opacity"
-          >
-            Sign In
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => navigate('/login')}
+              className="flex-1 py-2.5 rounded-full bg-[#F5F5F2]/10 hover:bg-[#F5F5F2]/18 border border-[#F5F5F2]/15 text-[#F5F5F2] text-[13px] font-bold cursor-pointer transition-colors duration-150"
+            >
+              Login
+            </button>
+            <button
+              onClick={() => navigate('/signup')}
+              className="flex-1 py-2.5 rounded-full bg-[#F5F5F2] hover:bg-[#38BDF8] border-none text-[#0B0D12] text-[13px] font-bold cursor-pointer transition-colors duration-150"
+            >
+              Sign Up
+            </button>
+          </div>
         )}
       </div>
     </motion.aside>
